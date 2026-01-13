@@ -147,13 +147,45 @@ namespace ManagementSystemApp.Migrations
                     b.Property<int>("WorkerId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("WorkerId1")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ProjectId");
 
                     b.HasIndex("WorkerId");
 
+                    b.HasIndex("WorkerId1");
+
                     b.ToTable("ProjectWorkers");
+                });
+
+            modelBuilder.Entity("ManagementSystemApp.Models.WorkLog", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("longtext");
+
+                    b.Property<double>("Hours")
+                        .HasColumnType("double");
+
+                    b.Property<int>("ProjectWorkerId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProjectWorkerId");
+
+                    b.ToTable("WorkLogs");
                 });
 
             modelBuilder.Entity("ManagementSystemApp.Models.Worker", b =>
@@ -169,50 +201,76 @@ namespace ManagementSystemApp.Migrations
                         .HasColumnType("longtext");
 
                     b.Property<string>("City")
-                        .HasColumnType("longtext");
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
 
                     b.Property<int?>("CompanyYears")
                         .HasColumnType("int");
 
+                    b.Property<int>("Currency")
+                        .HasColumnType("int");
+
                     b.Property<string>("Department")
-                        .HasColumnType("longtext");
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
 
                     b.Property<string>("Education")
-                        .HasColumnType("longtext");
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
 
                     b.Property<string>("Email")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
 
                     b.Property<string>("ExperienceLevel")
-                        .HasColumnType("longtext");
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
 
                     b.Property<int?>("ExperienceYears")
                         .HasColumnType("int");
 
                     b.Property<string>("ExpertiseLevel")
-                        .HasColumnType("longtext");
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
 
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
 
                     b.Property<string>("Phone")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
 
                     b.Property<string>("Position")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
 
                     b.Property<decimal>("Salary")
-                        .HasColumnType("decimal(65,30)");
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<int>("SalaryType")
+                        .HasColumnType("int");
 
                     b.Property<string>("Strengths")
-                        .HasColumnType("longtext");
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
 
                     b.Property<string>("Supervisor")
-                        .HasColumnType("longtext");
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<TimeSpan>("WorkEnd")
+                        .HasColumnType("time(6)");
+
+                    b.Property<TimeSpan>("WorkStart")
+                        .HasColumnType("time(6)");
+
+                    b.Property<int>("WorkingDays")
+                        .HasColumnType("int");
 
                     b.HasKey("Id");
 
@@ -223,31 +281,46 @@ namespace ManagementSystemApp.Migrations
                         {
                             Id = 1,
                             Allocation = "[]",
+                            Currency = 0,
                             Email = "alice@example.com",
                             Name = "Alice Johnson",
                             Phone = "1234567890",
                             Position = "Developer",
-                            Salary = 5000m
+                            Salary = 5000m,
+                            SalaryType = 0,
+                            WorkEnd = new TimeSpan(0, 0, 0, 0, 0),
+                            WorkStart = new TimeSpan(0, 0, 0, 0, 0),
+                            WorkingDays = 0
                         },
                         new
                         {
                             Id = 2,
                             Allocation = "[]",
+                            Currency = 0,
                             Email = "bob@example.com",
                             Name = "Bob Smith",
                             Phone = "9876543210",
                             Position = "Manager",
-                            Salary = 7000m
+                            Salary = 7000m,
+                            SalaryType = 0,
+                            WorkEnd = new TimeSpan(0, 0, 0, 0, 0),
+                            WorkStart = new TimeSpan(0, 0, 0, 0, 0),
+                            WorkingDays = 0
                         },
                         new
                         {
                             Id = 3,
                             Allocation = "[]",
+                            Currency = 0,
                             Email = "charlie@example.com",
                             Name = "Charlie Brown",
                             Phone = "5551112222",
                             Position = "Designer",
-                            Salary = 4500m
+                            Salary = 4500m,
+                            SalaryType = 0,
+                            WorkEnd = new TimeSpan(0, 0, 0, 0, 0),
+                            WorkStart = new TimeSpan(0, 0, 0, 0, 0),
+                            WorkingDays = 0
                         });
                 });
 
@@ -285,12 +358,37 @@ namespace ManagementSystemApp.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("ManagementSystemApp.Models.Worker", null)
+                        .WithMany("ProjectWorkers")
+                        .HasForeignKey("WorkerId1");
+
                     b.Navigation("Project");
 
                     b.Navigation("Worker");
                 });
 
+            modelBuilder.Entity("ManagementSystemApp.Models.WorkLog", b =>
+                {
+                    b.HasOne("ManagementSystemApp.Models.ProjectWorker", "ProjectWorker")
+                        .WithMany("WorkLogs")
+                        .HasForeignKey("ProjectWorkerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ProjectWorker");
+                });
+
             modelBuilder.Entity("ManagementSystemApp.Models.Project", b =>
+                {
+                    b.Navigation("ProjectWorkers");
+                });
+
+            modelBuilder.Entity("ManagementSystemApp.Models.ProjectWorker", b =>
+                {
+                    b.Navigation("WorkLogs");
+                });
+
+            modelBuilder.Entity("ManagementSystemApp.Models.Worker", b =>
                 {
                     b.Navigation("ProjectWorkers");
                 });

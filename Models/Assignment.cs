@@ -6,7 +6,7 @@ public class Assignment
 {
     public int Id { get; set; }
 
-    // link to the specific Project↔Worker row
+    // link to the specific Project-Worker row
     public int ProjectWorkerId { get; set; }
     public ProjectWorker ProjectWorker { get; set; } = default!;
 

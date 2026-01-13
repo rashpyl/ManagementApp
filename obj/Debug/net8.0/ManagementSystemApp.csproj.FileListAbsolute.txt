@@ -113,3 +113,4 @@
 /Users/apple/csharp/ManagementSystemApp/ManagementSystemApp/bin/Debug/net8.0/Swashbuckle.AspNetCore.Swagger.dll
 /Users/apple/csharp/ManagementSystemApp/ManagementSystemApp/bin/Debug/net8.0/Swashbuckle.AspNetCore.SwaggerGen.dll
 /Users/apple/csharp/ManagementSystemApp/ManagementSystemApp/bin/Debug/net8.0/Swashbuckle.AspNetCore.SwaggerUI.dll
+/Users/apple/csharp/ManagementSystemApp/ManagementSystemApp/obj/Debug/net8.0/ManagementSystemApp.sourcelink.json

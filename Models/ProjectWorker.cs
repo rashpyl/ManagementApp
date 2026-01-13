@@ -17,4 +17,6 @@ public class ProjectWorker
     public string Task { get; set; } = string.Empty;
     
     public int? Salary  { get; set; }
+    
+    public List<WorkLog> WorkLogs { get; set; } = new();
 }
