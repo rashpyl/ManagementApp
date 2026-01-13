@@ -70,8 +70,8 @@ build_metadata.AdditionalFiles.CssScope =
 build_metadata.AdditionalFiles.TargetPath = Vmlld3MvV29ya2Vycy9DcmVhdGUuY3NodG1s
 build_metadata.AdditionalFiles.CssScope = 
 
-[/Users/apple/csharp/ManagementSystemApp/ManagementSystemApp/Views/Workers/Delete.cshtml]
-build_metadata.AdditionalFiles.TargetPath = Vmlld3MvV29ya2Vycy9EZWxldGUuY3NodG1s
+[/Users/apple/csharp/ManagementSystemApp/ManagementSystemApp/Views/Workers/Details.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3MvV29ya2Vycy9EZXRhaWxzLmNzaHRtbA==
 build_metadata.AdditionalFiles.CssScope = 
 
 [/Users/apple/csharp/ManagementSystemApp/ManagementSystemApp/Views/Workers/Edit.cshtml]

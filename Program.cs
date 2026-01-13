@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using ManagementSystemApp.Data;
+using ManagementSystemApp.Interfaces;
+using ManagementSystemApp.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -16,6 +18,8 @@ builder.Services.AddSwaggerGen();
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+builder.Services.AddScoped<IAssignmentService, AssignmentService>();
+builder.Services.AddScoped<IWorkerService, WorkerService>();
 
 var app = builder.Build();
 
