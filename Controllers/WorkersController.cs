@@ -79,7 +79,10 @@ public class WorkersController : Controller
     public IActionResult Edit(int id)
     {
         var worker = _workerService.GetById(id);
-        if (worker == null) return NotFound();
+
+        ViewBag.Workers = _workerService.GetAll()
+            .Select(w => new { w.Id, w.Name })
+            .ToList();
 
         return View(worker);
     }
@@ -94,7 +97,14 @@ public class WorkersController : Controller
 
 
         if (!ModelState.IsValid)
+        {
+            ViewBag.Workers = _workerService.GetAll()
+                .Select(w => new { w.Id, w.Name })
+                .ToList();
+            
             return View(worker);
+        }
+           
 
         _workerService.Edit(worker);
 

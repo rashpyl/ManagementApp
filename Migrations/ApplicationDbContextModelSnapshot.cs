@@ -259,9 +259,8 @@ namespace ManagementSystemApp.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("varchar(500)");
 
-                    b.Property<string>("Supervisor")
-                        .HasMaxLength(100)
-                        .HasColumnType("varchar(100)");
+                    b.Property<int?>("SupervisorId")
+                        .HasColumnType("int");
 
                     b.Property<TimeSpan>("WorkEnd")
                         .HasColumnType("time(6)");
@@ -273,6 +272,8 @@ namespace ManagementSystemApp.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("SupervisorId");
 
                     b.ToTable("Workers");
 
@@ -376,6 +377,15 @@ namespace ManagementSystemApp.Migrations
                         .IsRequired();
 
                     b.Navigation("ProjectWorker");
+                });
+
+            modelBuilder.Entity("ManagementSystemApp.Models.Worker", b =>
+                {
+                    b.HasOne("ManagementSystemApp.Models.Worker", "Supervisor")
+                        .WithMany()
+                        .HasForeignKey("SupervisorId");
+
+                    b.Navigation("Supervisor");
                 });
 
             modelBuilder.Entity("ManagementSystemApp.Models.Project", b =>

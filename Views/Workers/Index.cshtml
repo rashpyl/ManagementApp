@@ -5,7 +5,14 @@ ViewData["Title"] = "Workers";
 
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h1 class="mb-0">Workers</h1>
-    <a asp-action="Create" class="btn btn-primary">➕ Add worker</a>
+
+    <div class="d-flex gap-2">
+        <button type="button" class="btn btn-outline-secondary" onclick="toggleFilters()">
+            🔍 Filters
+        </button>
+
+        <a asp-action="Create" class="btn btn-primary">➕ Add worker</a>
+    </div>
 </div>
 
 @if (!Model.Any())
@@ -18,120 +25,206 @@ ViewData["Title"] = "Workers";
 }
 else
 {
-<form method="get" class="mb-3">
-    
-    <input type="text" name="name" value="@Context.Request.Query["name"]" oninput="submitDebounced(this.form)" placeholder="Name" class="form-control mb-2" />
+    <div id="filtersPanel" class="card p-3 mb-3" style="display:none;">
+        <div class="row g-2">
 
-    <input type="text" name="position" value="@Context.Request.Query["position"]" oninput="submitDebounced(this.form)" placeholder="Position" class="form-control mb-2" />
+            <div class="col-md-3">
+                <input type="text" id="filterName" class="form-control" placeholder="Name">
+            </div>
 
-    <input type="text" name="city" value="@Context.Request.Query["city"]" oninput="submitDebounced(this.form)" placeholder="City" class="form-control mb-2" />
+            <div class="col-md-3">
+                <input type="text" id="filterPosition" class="form-control" placeholder="Position">
+            </div>
 
-    <input type="number" name="salaryMin" value="@Context.Request.Query["salaryMin"]" oninput="submitDebounced(this.form)" placeholder="Min salary" class="form-control mb-2" />
+            <div class="col-md-3">
+                <input type="text" id="filterCity" class="form-control" placeholder="City">
+            </div>
 
-    <input type="number" name="salaryMax" value="@Context.Request.Query["salaryMax"]" oninput="submitDebounced(this.form)" placeholder="Max salary" class="form-control mb-2" />
+            <div class="col-md-3">
+                <select id="filterCurrency" class="form-control">
+                    <option value="">Any currency</option>
+                    <option value="0">CZK</option>
+                    <option value="1">EUR</option>
+                    <option value="2">USD</option>
+                </select>
+            </div>
 
-    <select name="currency" class="form-control mb-2">
-        <option value="">Any currency</option>
-        <option value="0">CZK</option>
-        <option value="1">EUR</option>
-        <option value="2">USD</option>
-    </select>
+            <div class="col-md-3">
+                <input type="number" id="filterSalaryMin" class="form-control" placeholder="Salary min">
+            </div>
 
+            <div class="col-md-3">
+                <input type="number" id="filterSalaryMax" class="form-control" placeholder="Salary max">
+            </div>
 
+            <div class="col-md-3">
+                <button class="btn btn-outline-danger w-100" onclick="resetFilters()">Reset</button>
+            </div>
 
-</form>
-
-<!-- Modal -->
-<div id="filterModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.4);">
-    <div style="background:white; padding:20px; width:400px; margin:100px auto; border-radius:10px;">
-
-        <h4>Filter Workers</h4>
-
-        <div class="mb-2">
-            <label>Name</label>
-            <input type="text" id="filterName" class="form-control" />
         </div>
-
-        <div class="mb-2">
-            <label>Position</label>
-            <input type="text" id="filterPosition" class="form-control" />
-        </div>
-
-        <div class="mb-2">
-            <label>City</label>
-            <input type="text" id="filterCity" class="form-control" />
-        </div>
-
-        <div class="mb-2">
-            <label>Salary (min)</label>
-            <input type="number" id="filterSalaryMin" class="form-control" />
-        </div>
-
-        <div class="mb-2">
-            <label>Salary (max)</label>
-            <input type="number" id="filterSalaryMax" class="form-control" />
-        </div>
-
-        <div class="mb-2">
-            <label>Currency</label>
-            <select id="filterCurrency" class="form-control">
-                <option value="">Any</option>
-                <option value="0">CZK</option>
-                <option value="1">EUR</option>
-                <option value="2">USD</option>
-            </select>
-        </div>
-
-        <div class="mt-3 d-flex justify-content-between">
-            <button class="btn btn-success" onclick="applyFilters()">Apply</button>
-            <button class="btn btn-secondary" onclick="closeFilterModal()">Cancel</button>
-        </div>
-
     </div>
-</div>
 
-<table class="table table-striped">
-    <thead>
-    <tr>
-        <th>Name</th>
-        <th>Email</th>
-        <th>Phone</th>
-        <th>Position</th>
-        <th>City</th>
-        <th>Salary</th>
-    </tr>
-    </thead>
-    <tbody id="workersTable">
-    @foreach (var worker in Model)
-    {
-    <tr class="worker-row"
-        data-name="@worker.Name.ToLower()"
-        data-position="@worker.Position.ToLower()"
-        data-city="@(worker.City?.ToLower() ?? "")"
-        data-salary="@worker.Salary"
-        data-currency="@((int)worker.Currency)">
+    <table class="table table-striped">
+        <thead>
+        <tr>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Phone</th>
+            <th>Position</th>
+            <th>City</th>
+            <th>Salary</th>
+        </tr>
+        </thead>
+        <tbody id="workersTable">
+        @foreach (var worker in Model)
+        {
+        <tr class="worker-row"
+            data-name="@worker.Name.ToLower()"
+            data-position="@worker.Position.ToLower()"
+            data-city="@(worker.City?.ToLower() ?? "")"
+            data-salary="@worker.Salary"
+            data-currency="@((int)worker.Currency)">
 
-        <td>
-            <a asp-action="Details" asp-route-id="@worker.Id" class="text-decoration-none fw-semibold">
-                @worker.Name
-            </a>
-        </td>
-        <td>@worker.Email</td>
-        <td>@worker.Phone</td>
-        <td>@worker.Position</td>
-        <td>@worker.City</td>
-        <td>@worker.SalaryDisplay</td>
-    </tr>
-    }
-    </tbody>
-</table>
+            <td>
+                <a asp-action="Details" asp-route-id="@worker.Id" class="text-decoration-none fw-semibold">
+                    @worker.Name
+                </a>
+            </td>
+            <td>@worker.Email</td>
+            <td>@worker.Phone</td>
+            <td>@worker.Position</td>
+            <td>@worker.City</td>
+            <td>@worker.SalaryDisplay</td>
+        </tr>
+        }
+        </tbody>
+    </table>
 }
 
 <script>
-let timeout;
+function toggleFilters() {
+    const panel = document.getElementById("filtersPanel");
+    panel.style.display = panel.style.display === "none" ? "block" : "none";
+}
 
-function submitDebounced(form) {
-    clearTimeout(timeout);
-    timeout = setTimeout(() => form.submit(), 400);
+    function resetFilters() {
+    document.querySelectorAll("#filtersPanel input, #filtersPanel select")
+        .forEach(el => el.value = "");
+
+    applyFilters();
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+
+    const debounce = (fn, delay = 250) => {
+        let timeout;
+        return (...args) => {
+            clearTimeout(timeout);
+            timeout = setTimeout(() => fn(...args), delay);
+        };
+    };
+
+    const applyFiltersDebounced = debounce(applyFilters, 250);
+
+    // input → текстовые поля
+    document.querySelectorAll("#filtersPanel input")
+        .forEach(el => el.addEventListener("input", applyFiltersDebounced));
+
+    // change → select
+    document.querySelectorAll("#filtersPanel select")
+        .forEach(el => el.addEventListener("change", applyFiltersDebounced));
+
+    // создаём элемент "нет результатов"
+    const noResults = document.createElement("tr");
+    noResults.id = "noResultsRow";
+    noResults.style.display = "none";
+    noResults.innerHTML = `<td colspan="6" class="text-center text-muted">No workers found</td>`;
+    document.getElementById("workersTable").appendChild(noResults);
+
+});
+
+    function applyFilters() {
+    const name = (document.getElementById("filterName")?.value || "").toLowerCase().trim();
+    const position = (document.getElementById("filterPosition")?.value || "").toLowerCase().trim();
+    const city = (document.getElementById("filterCity")?.value || "").toLowerCase().trim();
+
+    const salaryMin = parseFloat(document.getElementById("filterSalaryMin")?.value);
+    const salaryMax = parseFloat(document.getElementById("filterSalaryMax")?.value);
+
+    const currency = document.getElementById("filterCurrency")?.value;
+
+    const tbody = document.getElementById("workersTable");
+    const rows = Array.from(document.querySelectorAll(".worker-row"));
+
+    let visibleRows = [];
+
+    rows.forEach(row => {
+    const fullName = row.dataset.name ?? "";
+    const rowPosition = row.dataset.position ?? "";
+    const rowCity = row.dataset.city ?? "";
+    const rowSalary = parseFloat(row.dataset.salary ?? "0");
+    const rowCurrency = row.dataset.currency;
+
+    const parts = fullName.split(" ");
+    const firstName = parts[0] ?? "";
+    const lastName = parts[1] ?? "";
+
+    let visible = true;
+
+    // --- обычные фильтры ---
+    if (position && !rowPosition.includes(position)) visible = false;
+    if (city && !rowCity.includes(city)) visible = false;
+
+    if (!isNaN(salaryMin) && rowSalary < salaryMin) visible = false;
+    if (!isNaN(salaryMax) && rowSalary > salaryMax) visible = false;
+
+    if (currency && rowCurrency !== currency) visible = false;
+
+    // --- логика по имени (с приоритетом) ---
+    let priority = -1;
+
+    if (!name) {
+    priority = 3;
+} else if (firstName.startsWith(name)) {
+    priority = 0;
+} else if (lastName.startsWith(name)) {
+    priority = 1;
+} else if (fullName.includes(name)) {
+    priority = 2;
+} else {
+    visible = false;
+}
+
+    if (!visible) {
+    row.style.display = "none";
+} else {
+    row.style.display = "";
+    visibleRows.push({ row, priority, fullName });
+}
+});
+
+    // --- сортировка ---
+    visibleRows.sort((a, b) => {
+    if (a.priority !== b.priority) return a.priority - b.priority;
+    return a.fullName.localeCompare(b.fullName);
+});
+
+    // --- перестройка DOM ---
+    visibleRows.forEach(item => tbody.appendChild(item.row));
+
+    // --- No results ---
+    let noResultsRow = document.getElementById("noResultsRow");
+
+    if (visibleRows.length === 0) {
+    if (!noResultsRow) {
+    noResultsRow = document.createElement("tr");
+    noResultsRow.id = "noResultsRow";
+    noResultsRow.innerHTML =
+    `<td colspan="6" class="text-center text-muted">No workers found</td>`;
+    tbody.appendChild(noResultsRow);
+}
+} else {
+    if (noResultsRow) noResultsRow.remove();
+}
 }
 </script>
