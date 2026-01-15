@@ -1,6 +1,7 @@
 using ManagementSystemApp.Data;
 using ManagementSystemApp.Interfaces;
 using ManagementSystemApp.Models;
+using Microsoft.EntityFrameworkCore;
 
 namespace ManagementSystemApp.Services;
 
@@ -20,7 +21,9 @@ public class WorkerService : IWorkerService
 
     public Worker? GetById(int id)
     {
-        return _context.Workers.Find(id);
+        return _context.Workers
+            .Include(w => w.Supervisor)
+            .FirstOrDefault(w => w.Id == id);
     }
 
     public void Create(Worker worker)

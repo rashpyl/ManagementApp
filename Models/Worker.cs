@@ -70,7 +70,9 @@ public class Worker
     public string? Department { get; set; }
     
     [StringLength(100)]
-    public string? Supervisor { get; set; }
+    public Worker? Supervisor { get; set; }
+    public int? SupervisorId { get; set; }
+   
     public int? ExperienceYears { get; set; }
     public int? CompanyYears { get; set; }
     

@@ -104,9 +104,26 @@
             <label asp-for="Department" class="form-label"></label>
             <input asp-for="Department" class="form-control" />
         </div>
+
         <div class="col-md-6 mb-3">
-            <label asp-for="Supervisor" class="form-label"></label>
-            <input asp-for="Supervisor" class="form-control" />
+            <label class="form-label">Supervisor</label>
+
+            <div class="d-flex gap-2">
+                <select id="supervisorSelect" asp-for="SupervisorId" class="form-control">
+                    <option value="">-- None --</option>
+
+                    @foreach (var w in ViewBag.Workers)
+                    {
+                    <option value="@w.Id">@w.Name</option>
+                    }
+                </select>
+
+                <a asp-action="Create"
+                   asp-route-returnToId="@Model.Id"
+                   class="btn btn-outline-primary">
+                    + Add
+                </a>
+            </div>
         </div>
     </div>
 
@@ -168,4 +185,18 @@
     document.getElementById("salaryType").addEventListener("change", updateSalaryLabel);
 
     updateSalaryLabel();
+
+
+    document.addEventListener("DOMContentLoaded", () => {
+    new TomSelect("#supervisorSelect", {
+        create: false,
+        maxOptions: 100,
+        placeholder: "Search supervisor...",
+        allowEmptyOption: true,
+        sortField: {
+            field: "text",
+            direction: "asc"
+        }
+    });
+});
 </script>
