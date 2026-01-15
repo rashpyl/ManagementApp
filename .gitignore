@@ -53,4 +53,7 @@ CodeCoverage/
 TestResult.xml
 nunit-*.xml
 
+openspec/
+.github/
+
 all_code_combined.txt
