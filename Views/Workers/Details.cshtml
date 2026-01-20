@@ -20,7 +20,16 @@
 
     <p><strong>City:</strong> @Model.City</p>
     <p><strong>Department:</strong> @Model.Department</p>
-    <p><strong>Supervisor:</strong> @Model.Supervisor?.Name</p>
+    <p><strong>Supervisor:</strong>
+        @if (Model.Supervisor != null)
+        {
+            <a asp-action="Details" asp-route-id="@Model.SupervisorId">@Model.Supervisor.Name</a>
+        }
+        else
+        {
+            <span>—</span>
+        }
+    </p>
 
     <hr />
 

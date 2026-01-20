@@ -60,7 +60,16 @@ else
                     @($"{p.Budget:0.##} {p.Currency}")
                 </td>
                 <td>@p.Status</td>
-                <td>@p.Leader?.Name</td>
+                <td>
+                    @if (p.Leader != null)
+                    {
+                        <a asp-controller="Workers" asp-action="Details" asp-route-id="@p.LeaderId">@p.Leader.Name</a>
+                    }
+                    else
+                    {
+                        <span>—</span>
+                    }
+                </td>
             </tr>
         }
         </tbody>
