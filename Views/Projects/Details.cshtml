@@ -3,7 +3,16 @@
 
 <p><strong>Budget:</strong> @($"{Model.Budget:0.##} {Model.Currency}")</p>
 <p><strong>Status:</strong> @Model.Status</p>
-<p><strong>Leader:</strong> @(Model.Leader?.Name ?? "—")</p>
+<p><strong>Leader:</strong>
+    @if (Model.Leader != null)
+    {
+        <a asp-controller="Workers" asp-action="Details" asp-route-id="@Model.LeaderId">@Model.Leader.Name</a>
+    }
+    else
+    {
+        <span>—</span>
+    }
+</p>
 
 <h4>Assigned Workers</h4>
 @if (Model.ProjectWorkers == null || !Model.ProjectWorkers.Any())
