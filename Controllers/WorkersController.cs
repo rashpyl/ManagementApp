@@ -76,8 +76,16 @@ public class WorkersController : Controller
 
         _workerService.Create(worker);
 
-        if (returnToId.HasValue && _workerService.GetById(returnToId.Value) != null)
-            return RedirectToAction(nameof(Details), new { id = returnToId.Value, newSupervisorId = worker.Id });
+        if (returnToId.HasValue)
+        {
+            var origin = _workerService.GetById(returnToId.Value);
+            if (origin != null)
+            {
+                origin.SupervisorId = worker.Id;
+                _workerService.Edit(origin);
+                return RedirectToAction(nameof(Details), new { id = returnToId.Value, newSupervisorId = worker.Id });
+            }
+        }
 
         return RedirectToAction(nameof(Index));
     }
