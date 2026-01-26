@@ -6,6 +6,7 @@
 <h2>@ViewData["Title"]</h2>
 
 <form asp-action="Create" method="post">
+    <input type="hidden" name="returnToId" value="@ViewBag.ReturnToId" />
     <div asp-validation-summary="ModelOnly" class="text-danger"></div>
 
     <div class="row">
@@ -63,8 +64,24 @@
             <input asp-for="Department" class="form-control" />
         </div>
         <div class="col-md-6 mb-3">
-            <label asp-for="Supervisor" class="form-label"></label>
-            <input asp-for="Supervisor" class="form-control" />
+            <label class="form-label">Supervisor</label>
+
+            <div class="d-flex gap-2">
+                <select id="supervisorSelect" asp-for="SupervisorId" class="form-control">
+                    <option value="">-- None --</option>
+
+                    @foreach (var w in ViewBag.Workers)
+                    {
+                        <option value="@w.Id">@w.Name</option>
+                    }
+                </select>
+
+                <a asp-action="Create"
+                   asp-route-returnToId="@ViewBag.ReturnToId"
+                   class="btn btn-outline-primary">
+                    + Add
+                </a>
+            </div>
         </div>
     </div>
 
@@ -100,3 +117,18 @@
 </form>
 
 @section Scripts { <partial name="_ValidationScriptsPartial" /> }
+
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        new TomSelect("#supervisorSelect", {
+            create: false,
+            maxOptions: 100,
+            placeholder: "Search supervisor...",
+            allowEmptyOption: true,
+            sortField: {
+                field: "text",
+                direction: "asc"
+            }
+        });
+    });
+</script>

@@ -2,6 +2,15 @@
 
 <h2>Worker Details</h2>
 
+@if (ViewBag.NewSupervisorId != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        New supervisor <strong>@ViewBag.NewSupervisorName</strong> created.
+        <a asp-action="Edit" asp-route-id="@Model.Id" asp-route-newSupervisorId="@ViewBag.NewSupervisorId" class="alert-link">Save as supervisor →</a>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
 <div class="card p-4" style="max-width: 600px;">
     <h4>@Model.Name</h4>
 
