@@ -52,37 +52,66 @@ public class WorkersController : Controller
     }
 
     [HttpGet]
-    public IActionResult Create()
+    public IActionResult Create(int? returnToId)
     {
+        ViewBag.Workers = _workerService.GetAll()
+            .Select(w => new { w.Id, w.Name })
+            .ToList();
+        ViewBag.ReturnToId = returnToId;
         return View(new Worker());
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public IActionResult Create(Worker worker)
+    public IActionResult Create(Worker worker, int? returnToId)
     {
-        if (!ModelState.IsValid) return View(worker);
+        if (!ModelState.IsValid)
+        {
+            ViewBag.Workers = _workerService.GetAll()
+                .Select(w => new { w.Id, w.Name })
+                .ToList();
+            ViewBag.ReturnToId = returnToId;
+            return View(worker);
+        }
 
         _workerService.Create(worker);
+
+        if (returnToId.HasValue && _workerService.GetById(returnToId.Value) != null)
+            return RedirectToAction(nameof(Details), new { id = returnToId.Value, newSupervisorId = worker.Id });
+
         return RedirectToAction(nameof(Index));
     }
     
-    public IActionResult Details(int id)
+    public IActionResult Details(int id, int? newSupervisorId)
     {
         var worker = _workerService.GetById(id);
         if (worker == null) return NotFound();
+
+        if (newSupervisorId.HasValue)
+        {
+            var newSupervisor = _workerService.GetById(newSupervisorId.Value);
+            if (newSupervisor != null)
+            {
+                ViewBag.NewSupervisorId = newSupervisor.Id;
+                ViewBag.NewSupervisorName = newSupervisor.Name;
+            }
+        }
 
         return View(worker);
     }
 
     [HttpGet]
-    public IActionResult Edit(int id)
+    public IActionResult Edit(int id, int? newSupervisorId)
     {
         var worker = _workerService.GetById(id);
+        if (worker == null) return NotFound();
 
         ViewBag.Workers = _workerService.GetAll()
             .Select(w => new { w.Id, w.Name })
             .ToList();
+
+        if (newSupervisorId.HasValue)
+            worker.SupervisorId = newSupervisorId.Value;
 
         return View(worker);
     }
