@@ -140,6 +140,12 @@ namespace ManagementSystemApp.Migrations
                     b.Property<string>("Description")
                         .HasColumnType("longtext");
 
+                    b.Property<bool>("IsOneTimePayout")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<decimal?>("OneTimePayout")
+                        .HasColumnType("decimal(65,30)");
+
                     b.Property<string>("Progress")
                         .IsRequired()
                         .HasColumnType("longtext");
