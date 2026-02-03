@@ -23,6 +23,10 @@ public class ProjectWorker
     public DateTime? Deadline { get; set; }
 
     public int? Salary  { get; set; }
-    
+
+    public decimal? OneTimePayout { get; set; }
+
+    public bool IsOneTimePayout { get; set; } = false;
+
     public List<WorkLog> WorkLogs { get; set; } = new();
 }
