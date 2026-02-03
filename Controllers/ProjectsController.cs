@@ -93,13 +93,17 @@ public class ProjectsController : Controller
 
     // ---------- EDIT ----------
     [HttpGet]
-    public IActionResult Edit(int id)
+    public IActionResult Edit(int id, int? newWorkerId)
     {
         var project = _context.Projects
             .Include(p => p.ProjectWorkers)
             .FirstOrDefault(p => p.Id == id);
 
         if (project == null) return NotFound();
+
+        var selectedIds = project.ProjectWorkers.Select(pw => pw.WorkerId).ToList();
+        if (newWorkerId.HasValue && !selectedIds.Contains(newWorkerId.Value))
+            selectedIds.Add(newWorkerId.Value);
 
         var vm = new ProjectUpsertViewModel
         {
@@ -109,7 +113,7 @@ public class ProjectsController : Controller
             Currency = project.Currency,
             Status = project.Status,
             LeaderId = project.LeaderId,
-            SelectedWorkerIds = project.ProjectWorkers.Select(pw => pw.WorkerId).ToList(),
+            SelectedWorkerIds = selectedIds,
             WorkerOptions = _context.Workers
                 .Select(w => new SelectListItem { Value = w.Id.ToString(), Text = w.Name })
                 .ToList()
@@ -170,6 +174,48 @@ public class ProjectsController : Controller
 
         _context.SaveChanges();
         return RedirectToAction(nameof(Details), new { id = project.Id });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public IActionResult SaveAndAddWorker(int id, ProjectUpsertViewModel vm)
+    {
+        if (id != vm.Id) return BadRequest();
+
+        var project = _context.Projects
+            .Include(p => p.ProjectWorkers)
+            .FirstOrDefault(p => p.Id == id);
+
+        if (project == null) return NotFound();
+
+        project.Name = vm.Name;
+        project.Budget = vm.Budget;
+        project.Currency = vm.Currency;
+        project.Status = vm.Status;
+        project.LeaderId = vm.LeaderId;
+
+        var selected = (vm.SelectedWorkerIds ?? new()).Distinct().ToHashSet();
+        var existing = project.ProjectWorkers.Select(pw => pw.WorkerId).ToHashSet();
+
+        foreach (var wid in selected.Except(existing))
+        {
+            _context.ProjectWorkers.Add(new ProjectWorker
+            {
+                ProjectId = project.Id,
+                WorkerId = wid,
+                Task = "Unassigned"
+            });
+        }
+
+        var toRemove = existing.Except(selected).ToList();
+        if (toRemove.Any())
+        {
+            var removeRows = project.ProjectWorkers.Where(pw => toRemove.Contains(pw.WorkerId)).ToList();
+            _context.ProjectWorkers.RemoveRange(removeRows);
+        }
+
+        _context.SaveChanges();
+        return RedirectToAction("Create", "Workers", new { returnToProjectId = id });
     }
 
     // ---------- DETAILS ----------

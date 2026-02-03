@@ -134,6 +134,16 @@ namespace ManagementSystemApp.Migrations
                     b.Property<DateTime>("ApplyDate")
                         .HasColumnType("datetime(6)");
 
+                    b.Property<DateTime?>("Deadline")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("Progress")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
                     b.Property<int>("ProjectId")
                         .HasColumnType("int");
 

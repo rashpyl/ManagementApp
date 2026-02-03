@@ -1,3 +1,4 @@
+using ManagementSystemApp.Data;
 using ManagementSystemApp.Interfaces;
 using ManagementSystemApp.Models;
 using Microsoft.AspNetCore.Mvc;
@@ -7,10 +8,12 @@ namespace ManagementSystemApp.Controllers;
 public class WorkersController : Controller
 {
     private readonly IWorkerService _workerService;
+    private readonly ApplicationDbContext _context;
 
-    public WorkersController(IWorkerService workerService)
+    public WorkersController(IWorkerService workerService, ApplicationDbContext context)
     {
         _workerService = workerService;
+        _context = context;
     }
 
     public IActionResult Index(
@@ -52,18 +55,19 @@ public class WorkersController : Controller
     }
 
     [HttpGet]
-    public IActionResult Create(int? returnToId)
+    public IActionResult Create(int? returnToId, int? returnToProjectId)
     {
         ViewBag.Workers = _workerService.GetAll()
             .Select(w => new { w.Id, w.Name })
             .ToList();
         ViewBag.ReturnToId = returnToId;
+        ViewBag.ReturnToProjectId = returnToProjectId;
         return View(new Worker());
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public IActionResult Create(Worker worker, int? returnToId)
+    public IActionResult Create(Worker worker, int? returnToId, int? returnToProjectId)
     {
         if (!ModelState.IsValid)
         {
@@ -71,10 +75,19 @@ public class WorkersController : Controller
                 .Select(w => new { w.Id, w.Name })
                 .ToList();
             ViewBag.ReturnToId = returnToId;
+            ViewBag.ReturnToProjectId = returnToProjectId;
             return View(worker);
         }
 
         _workerService.Create(worker);
+
+        if (returnToProjectId.HasValue)
+        {
+            var projectExists = _context.Projects.Any(p => p.Id == returnToProjectId.Value);
+            if (projectExists)
+                return RedirectToAction("Edit", "Projects", new { id = returnToProjectId.Value, newWorkerId = worker.Id });
+            return RedirectToAction("Index", "Projects");
+        }
 
         if (returnToId.HasValue)
         {
