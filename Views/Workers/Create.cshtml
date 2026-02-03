@@ -7,6 +7,7 @@
 
 <form asp-action="Create" method="post">
     <input type="hidden" name="returnToId" value="@ViewBag.ReturnToId" />
+    <input type="hidden" name="returnToProjectId" value="@ViewBag.ReturnToProjectId" />
     <div asp-validation-summary="ModelOnly" class="text-danger"></div>
 
     <div class="row">

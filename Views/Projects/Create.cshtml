@@ -53,20 +53,24 @@ ViewData["Title"] = "Add New Project";
 
     <div class="mb-3">
         <label class="form-label">Assign Workers (optional)</label>
-
-        <!-- 🔎 Search bar -->
         <input id="workerSearch" class="form-control mb-2" type="text"
-               placeholder="Type to filter workers by name..." autocomplete="off" />
-
-        <!-- The multiselect stays bound to SelectedWorkerIds -->
-        <select id="workerSelect"
-                asp-for="SelectedWorkerIds"
-                class="form-control"
-                asp-items="Model.WorkerOptions"
-                multiple
-                size="10"></select>
-
-        <small class="text-muted">Tip: keep typing to narrow the list; selection persists.</small>
+               placeholder="Search workers..." autocomplete="off" />
+        <div id="workerCheckboxList"
+             class="border rounded p-2"
+             style="max-height: 250px; overflow-y: auto;">
+            @foreach (var w in Model.WorkerOptions)
+            {
+                <div class="form-check worker-check-item" data-name="@w.Text.ToLower()">
+                    <input class="form-check-input"
+                           type="checkbox"
+                           name="SelectedWorkerIds"
+                           value="@w.Value"
+                           id="worker_@w.Value"
+                           @(Model.SelectedWorkerIds.Contains(int.Parse(w.Value)) ? "checked" : "") />
+                    <label class="form-check-label" for="worker_@w.Value">@w.Text</label>
+                </div>
+            }
+        </div>
     </div>
 
     <button type="submit" class="btn btn-success">Save</button>
@@ -76,68 +80,12 @@ ViewData["Title"] = "Add New Project";
 @section Scripts {
 <partial name="_ValidationScriptsPartial" />
 <script>
-    (function () {
-        document.addEventListener('DOMContentLoaded', function () {
-            const searchInput = document.getElementById('workerSearch');
-            const selectEl = document.getElementById('workerSelect');
-            if (!searchInput || !selectEl) return;
-
-            let allOptions = Array.from(selectEl.options).map(o => ({
-                value: o.value,
-                text: o.text
-            }));
-
-            if (!Array.isArray(allOptions)) allOptions = [];
-
-            // Diacritic-insensitive lowercasing (Šárka -> sarka)
-            const fold = (s) => (s || '')
-                .normalize('NFD')
-                .replace(/[\u0300-\u036f]/g, '')
-                .toLocaleLowerCase();
-
-            const localeOpts = { sensitivity: 'base' };
-
-            function render(term) {
-                const selectedValues = new Set(Array.from(selectEl.selectedOptions).map(o => o.value));
-                const t = fold(term);
-
-                // Filter first
-                let filtered = allOptions.filter(o => fold(o.text).includes(t));
-
-                if (!t) {
-                    // No search text: simple A→Z
-                    filtered.sort((a, b) => a.text.localeCompare(b.text, undefined, { sensitivity: 'base' }));
-                } else {
-                    // With search text: rank prefix > substring, then shorter, then A→Z
-                    filtered.sort((a, b) => {
-                        const fa = fold(a.text), fb = fold(b.text);
-                        const ia = fa.indexOf(t);
-                        const ib = fb.indexOf(t);
-
-                        if (ia !== ib) return ia - ib;                             // prefix (0) first
-                        if (fa.length !== fb.length) return fa.length - fb.length; // shorter next
-                        return a.text.localeCompare(b.text, undefined, { sensitivity: 'base' });
-                    });
-                }
-
-                // Rebuild options preserving selection
-                const frag = document.createDocumentFragment();
-                for (const o of filtered) {
-                    const opt = document.createElement('option');
-                    opt.value = o.value;
-                    opt.text = o.text;
-                    if (selectedValues.has(o.value)) opt.selected = true;
-                    frag.appendChild(opt);
-                }
-                selectEl.innerHTML = '';
-                selectEl.appendChild(frag);
-            }
-
-
-            allOptions.sort((a, b) => a.text.localeCompare(b.text, undefined, localeOpts));
-            render('');
-            searchInput.addEventListener('input', () => render(searchInput.value));
+    document.getElementById('workerSearch').addEventListener('input', function () {
+        const term = this.value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+        document.querySelectorAll('.worker-check-item').forEach(function (item) {
+            const name = item.dataset.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            item.style.display = name.includes(term) ? '' : 'none';
         });
-    })();
+    });
 </script>
 }
