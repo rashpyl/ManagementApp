@@ -34,15 +34,8 @@ else
         <tbody>
             @foreach (var pw in Model.ProjectWorkers)
             {
-                <tr>
-                    <td>
-                        <a asp-controller="Assignments"
-                           asp-action="Index"
-                           asp-route-projectId="@Model.Id"
-                           asp-route-workerId="@pw.WorkerId">
-                            @pw.Worker?.Name
-                        </a>
-                    </td>
+                <tr style="cursor:pointer" onclick="window.location='@Url.Action("Details", "ProjectWorkers", new { id = pw.Id })'">
+                    <td>@pw.Worker?.Name</td>
                     <td>@pw.Task</td>
                     <td>@pw.Description</td>
                     <td>@pw.Progress</td>
