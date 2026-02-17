@@ -13,9 +13,7 @@
 
     <hr />
 
-    <p><strong>Regular Salary:</strong> @(Model.Salary.HasValue ? Model.Salary.Value.ToString() : "—")</p>
-    <p><strong>One-Time Payout:</strong> @(Model.OneTimePayout.HasValue ? Model.OneTimePayout.Value.ToString("F2") : "—")</p>
-    <p><strong>Is One-Time Payout:</strong> @(Model.IsOneTimePayout ? "Yes" : "No")</p>
+    <p><strong>One-Time Payout:</strong> @(Model.OneTimePayout.HasValue && Model.OneTimePayout.Value > 0 ? $"{Model.OneTimePayout.Value:F2} {Model.OneTimePayoutCurrency}" : "—")</p>
 
     <div class="mt-3">
         <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning">✏️ Edit</a>

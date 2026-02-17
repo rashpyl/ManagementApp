@@ -50,7 +50,7 @@ public class ProjectWorkersController : Controller
         existing.Deadline = pw.Deadline;
         existing.OneTimePayout = pw.OneTimePayout;
         existing.OneTimePayoutCurrency = pw.OneTimePayoutCurrency;
-        existing.IsOneTimePayout = pw.IsOneTimePayout;
+        existing.IsOneTimePayout = pw.OneTimePayout.HasValue && pw.OneTimePayout.Value > 0;
 
         _context.SaveChanges();
         return RedirectToAction(nameof(Details), new { id });
