@@ -146,6 +146,10 @@ namespace ManagementSystemApp.Migrations
                     b.Property<decimal?>("OneTimePayout")
                         .HasColumnType("decimal(65,30)");
 
+                    b.Property<string>("OneTimePayoutCurrency")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
                     b.Property<string>("Progress")
                         .IsRequired()
                         .HasColumnType("longtext");
