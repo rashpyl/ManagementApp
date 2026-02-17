@@ -26,6 +26,8 @@ public class ProjectWorker
 
     public decimal? OneTimePayout { get; set; }
 
+    public string OneTimePayoutCurrency { get; set; } = "CZK";
+
     public bool IsOneTimePayout { get; set; } = false;
 
     public List<WorkLog> WorkLogs { get; set; } = new();

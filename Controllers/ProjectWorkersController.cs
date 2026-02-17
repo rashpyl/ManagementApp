@@ -49,6 +49,7 @@ public class ProjectWorkersController : Controller
         existing.Progress = pw.Progress;
         existing.Deadline = pw.Deadline;
         existing.OneTimePayout = pw.OneTimePayout;
+        existing.OneTimePayoutCurrency = pw.OneTimePayoutCurrency;
         existing.IsOneTimePayout = pw.IsOneTimePayout;
 
         _context.SaveChanges();
