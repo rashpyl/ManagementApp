@@ -4,20 +4,12 @@
     var hasWorkers = (bool)(ViewBag.HasWorkers ?? false);
 }
 
-<h2>Projects</h2>
-
-@if (Model == null || !Model.Any())
-{
-    <div class="text-center p-5 border rounded bg-light">
-        <h4>Oops! No projects found!</h4>
-        <p class="text-muted mb-4">Create your first project to get started.</p>
-
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="mb-0">Projects</h1>
+    <div class="d-flex gap-2">
+        <button type="button" class="btn btn-outline-secondary" onclick="toggleFilters()">🔍 Filters</button>
         @if (!hasWorkers)
         {
-            <div class="alert alert-warning">
-                You need at least one worker before creating a project.
-                <a asp-controller="Workers" asp-action="Create" class="alert-link">Add a worker</a>.
-            </div>
             <button class="btn btn-primary" disabled title="Add a worker first">➕ Add New Project</button>
         }
         else
@@ -25,19 +17,60 @@
             <a class="btn btn-primary" asp-action="Create">➕ Add New Project</a>
         }
     </div>
+</div>
+
+@if (Model == null || !Model.Any())
+{
+    <div class="text-center p-5 border rounded bg-light">
+        <h4>Oops! No projects found!</h4>
+        <p class="text-muted mb-4">Create your first project to get started.</p>
+        @if (!hasWorkers)
+        {
+            <div class="alert alert-warning">
+                You need at least one worker before creating a project.
+                <a asp-controller="Workers" asp-action="Create" class="alert-link">Add a worker</a>.
+            </div>
+        }
+    </div>
 }
 else
 {
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <div></div>
-        @if (!hasWorkers)
-        {
-            <button class="btn btn-primary" disabled title="Add a worker first">➕ Add New Project</button>
-        }
-        else
-        {
-            <a class="btn btn-primary" asp-action="Create">➕ Add New Project</a>
-        }
+    <div id="filtersPanel" class="card p-3 mb-3" style="display:none;">
+        <div class="row g-2">
+            <div class="col-md-3">
+                <input type="text" id="filterName" class="form-control" placeholder="Name">
+            </div>
+            <div class="col-md-3">
+                <select id="filterStatus" class="form-control">
+                    <option value="">Any status</option>
+                    <option>Planned</option>
+                    <option>Active</option>
+                    <option>Completed</option>
+                    <option>On Hold</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <input type="text" id="filterLeader" class="form-control" placeholder="Leader">
+            </div>
+            <div class="col-md-3">
+                <select id="filterCurrency" class="form-control">
+                    <option value="">Any currency</option>
+                    <option value="CZK">CZK</option>
+                    <option value="EUR">EUR</option>
+                    <option value="USD">USD</option>
+                    <option value="GBP">GBP</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <input type="number" id="filterBudgetMin" class="form-control" placeholder="Budget min">
+            </div>
+            <div class="col-md-3">
+                <input type="number" id="filterBudgetMax" class="form-control" placeholder="Budget max">
+            </div>
+            <div class="col-md-3">
+                <button class="btn btn-outline-danger w-100" onclick="resetFilters()">Reset</button>
+            </div>
+        </div>
     </div>
 
     <table class="table table-striped">
@@ -49,16 +82,19 @@ else
             <th>Leader</th>
         </tr>
         </thead>
-        <tbody>
+        <tbody id="projectsTable">
         @foreach (var p in Model)
         {
-            <tr>
+            <tr class="project-row"
+                data-name="@p.Name.ToLower()"
+                data-status="@p.Status.ToLower()"
+                data-leader="@(p.Leader?.Name?.ToLower() ?? "")"
+                data-budget="@p.Budget"
+                data-currency="@p.Currency">
                 <td>
                     <a asp-action="Details" asp-route-id="@p.Id">@p.Name</a>
                 </td>
-                <td>
-                    @($"{p.Budget:0.##} {p.Currency}")
-                </td>
+                <td>@($"{p.Budget:0.##} {p.Currency}")</td>
                 <td>@p.Status</td>
                 <td>
                     @if (p.Leader != null)
@@ -75,3 +111,65 @@ else
         </tbody>
     </table>
 }
+
+<script>
+function toggleFilters() {
+    const panel = document.getElementById("filtersPanel");
+    panel.style.display = panel.style.display === "none" ? "block" : "none";
+}
+
+function resetFilters() {
+    document.querySelectorAll("#filtersPanel input, #filtersPanel select")
+        .forEach(el => el.value = "");
+    applyFilters();
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    const debounce = (fn, delay = 250) => {
+        let t;
+        return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), delay); };
+    };
+
+    const debouncedApply = debounce(applyFilters, 250);
+    document.querySelectorAll("#filtersPanel input").forEach(el => el.addEventListener("input", debouncedApply));
+    document.querySelectorAll("#filtersPanel select").forEach(el => el.addEventListener("change", debouncedApply));
+
+    const noResults = document.createElement("tr");
+    noResults.id = "noResultsRow";
+    noResults.style.display = "none";
+    noResults.innerHTML = `<td colspan="4" class="text-center text-muted">No projects found</td>`;
+    const tbody = document.getElementById("projectsTable");
+    if (tbody) tbody.appendChild(noResults);
+});
+
+function applyFilters() {
+    const fold = s => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+    const name    = fold(document.getElementById("filterName")?.value);
+    const status  = (document.getElementById("filterStatus")?.value || "").toLowerCase();
+    const leader  = fold(document.getElementById("filterLeader")?.value);
+    const currency = document.getElementById("filterCurrency")?.value || "";
+    const budgetMin = parseFloat(document.getElementById("filterBudgetMin")?.value);
+    const budgetMax = parseFloat(document.getElementById("filterBudgetMax")?.value);
+
+    const rows = Array.from(document.querySelectorAll(".project-row"));
+    let visible = 0;
+
+    rows.forEach(row => {
+        let show = true;
+        if (name   && !fold(row.dataset.name).includes(name))     show = false;
+        if (status && !row.dataset.status.includes(status))       show = false;
+        if (leader && !fold(row.dataset.leader).includes(leader)) show = false;
+        if (currency && row.dataset.currency !== currency)        show = false;
+        const budget = parseFloat(row.dataset.budget);
+        if (!isNaN(budgetMin) && budget < budgetMin) show = false;
+        if (!isNaN(budgetMax) && budget > budgetMax) show = false;
+
+        row.style.display = show ? "" : "none";
+        if (show) visible++;
+    });
+
+    const noResults = document.getElementById("noResultsRow");
+    if (noResults) noResults.style.display = visible === 0 ? "" : "none";
+}
+</script>
