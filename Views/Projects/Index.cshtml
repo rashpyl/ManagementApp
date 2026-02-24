@@ -152,24 +152,52 @@ function applyFilters() {
     const budgetMin = parseFloat(document.getElementById("filterBudgetMin")?.value);
     const budgetMax = parseFloat(document.getElementById("filterBudgetMax")?.value);
 
+    const tbody = document.getElementById("projectsTable");
     const rows = Array.from(document.querySelectorAll(".project-row"));
-    let visible = 0;
+    const visible = [];
 
     rows.forEach(row => {
         let show = true;
-        if (name   && !fold(row.dataset.name).includes(name))     show = false;
-        if (status && !row.dataset.status.includes(status))       show = false;
-        if (leader && !fold(row.dataset.leader).includes(leader)) show = false;
-        if (currency && row.dataset.currency !== currency)        show = false;
+        let namePriority = 3;
+
+        if (name) {
+            const nameFolded = fold(row.dataset.name);
+            const parts = nameFolded.split(" ");
+            const first = parts[0] ?? "";
+            const second = parts[1] ?? "";
+            if (first.startsWith(name))       namePriority = 0;
+            else if (second.startsWith(name)) namePriority = 1;
+            else if (nameFolded.includes(name)) namePriority = 2;
+            else show = false;
+        }
+
+        if (status && !row.dataset.status.includes(status))    show = false;
+        if (currency && row.dataset.currency !== currency)     show = false;
         const budget = parseFloat(row.dataset.budget);
         if (!isNaN(budgetMin) && budget < budgetMin) show = false;
         if (!isNaN(budgetMax) && budget > budgetMax) show = false;
 
-        row.style.display = show ? "" : "none";
-        if (show) visible++;
+        if (show && leader) {
+            const leaderFolded = fold(row.dataset.leader);
+            const parts = leaderFolded.split(" ");
+            const firstName = parts[0] ?? "";
+            const lastName = parts[1] ?? "";
+            if (firstName.startsWith(leader))       visible.push({ row, priority: namePriority * 4 + 0 });
+            else if (lastName.startsWith(leader))   visible.push({ row, priority: namePriority * 4 + 1 });
+            else if (leaderFolded.includes(leader)) visible.push({ row, priority: namePriority * 4 + 2 });
+            else show = false;
+            if (!show) row.style.display = "none";
+        } else if (show) {
+            visible.push({ row, priority: namePriority });
+        } else {
+            row.style.display = "none";
+        }
     });
 
+    visible.sort((a, b) => a.priority - b.priority);
+    visible.forEach(item => { item.row.style.display = ""; tbody.appendChild(item.row); });
+
     const noResults = document.getElementById("noResultsRow");
-    if (noResults) noResults.style.display = visible === 0 ? "" : "none";
+    if (noResults) noResults.style.display = visible.length === 0 ? "" : "none";
 }
 </script>
