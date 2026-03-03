@@ -44,6 +44,11 @@ ViewData["Title"] = "Add New Project";
     </div>
 
     <div class="mb-3">
+        <label asp-for="Deadline" class="form-label">Deadline</label>
+        <input asp-for="Deadline" type="date" class="form-control" />
+    </div>
+
+    <div class="mb-3">
         <label asp-for="LeaderId" class="form-label">Leader (required)</label>
         <select asp-for="LeaderId" class="form-control" asp-items="Model.WorkerOptions">
             <option value="">-- Select leader --</option>

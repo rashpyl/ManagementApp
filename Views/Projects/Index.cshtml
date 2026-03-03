@@ -70,6 +70,9 @@ else
             <div class="col-md-3">
                 <button class="btn btn-outline-danger w-100" onclick="resetFilters()">Reset</button>
             </div>
+            <div class="col-md-3">
+                <button id="sortDeadlineBtn" class="btn btn-outline-secondary w-100" onclick="toggleDeadlineSort()">📅 Sort by Deadline</button>
+            </div>
         </div>
     </div>
 
@@ -80,6 +83,7 @@ else
             <th>Budget</th>
             <th>Status</th>
             <th>Leader</th>
+            <th>Deadline</th>
         </tr>
         </thead>
         <tbody id="projectsTable">
@@ -90,7 +94,8 @@ else
                 data-status="@p.Status.ToLower()"
                 data-leader="@(p.Leader?.Name?.ToLower() ?? "")"
                 data-budget="@p.Budget"
-                data-currency="@p.Currency">
+                data-currency="@p.Currency"
+                data-deadline="@(p.Deadline.HasValue ? p.Deadline.Value.ToString("yyyy-MM-dd") : "")">
                 <td>
                     <a asp-action="Details" asp-route-id="@p.Id">@p.Name</a>
                 </td>
@@ -106,6 +111,7 @@ else
                         <span>—</span>
                     }
                 </td>
+                <td>@(p.Deadline.HasValue ? p.Deadline.Value.ToString("yyyy-MM-dd") : "—")</td>
             </tr>
         }
         </tbody>
@@ -118,9 +124,22 @@ function toggleFilters() {
     panel.style.display = panel.style.display === "none" ? "block" : "none";
 }
 
+let deadlineSortActive = false;
+
+function toggleDeadlineSort() {
+    deadlineSortActive = !deadlineSortActive;
+    const btn = document.getElementById("sortDeadlineBtn");
+    btn.classList.toggle("btn-outline-secondary", !deadlineSortActive);
+    btn.classList.toggle("btn-primary", deadlineSortActive);
+    applyFilters();
+}
+
 function resetFilters() {
     document.querySelectorAll("#filtersPanel input, #filtersPanel select")
         .forEach(el => el.value = "");
+    deadlineSortActive = false;
+    const btn = document.getElementById("sortDeadlineBtn");
+    if (btn) { btn.classList.add("btn-outline-secondary"); btn.classList.remove("btn-primary"); }
     applyFilters();
 }
 
@@ -194,7 +213,18 @@ function applyFilters() {
         }
     });
 
-    visible.sort((a, b) => a.priority - b.priority);
+    visible.sort((a, b) => {
+        if (deadlineSortActive) {
+            const da = a.row.dataset.deadline;
+            const db = b.row.dataset.deadline;
+            if (!da && !db) return a.priority - b.priority;
+            if (!da) return 1;
+            if (!db) return -1;
+            const diff = new Date(da) - new Date(db);
+            if (diff !== 0) return diff;
+        }
+        return a.priority - b.priority;
+    });
     visible.forEach(item => { item.row.style.display = ""; tbody.appendChild(item.row); });
 
     const noResults = document.getElementById("noResultsRow");

@@ -18,6 +18,8 @@ public class Project
 
     [Required]
     public string Status { get; set; } = "Planned"; // Planned, Active, Completed, On Hold
+
+    public DateTime? Deadline { get; set; }
     
     // Leader
     public int? LeaderId { get; set; }

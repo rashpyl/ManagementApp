@@ -76,6 +76,9 @@ namespace ManagementSystemApp.Migrations
                         .HasMaxLength(3)
                         .HasColumnType("varchar(3)");
 
+                    b.Property<DateTime?>("Deadline")
+                        .HasColumnType("datetime(6)");
+
                     b.Property<int?>("LeaderId")
                         .HasColumnType("int");
 
