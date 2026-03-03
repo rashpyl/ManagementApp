@@ -19,6 +19,8 @@ namespace ManagementSystemApp.Models.ViewModels
         [Required]
         public string Status { get; set; } = "Planned";
 
+        public DateTime? Deadline { get; set; }
+
         // Leader (required)
         [Required]
         public int? LeaderId { get; set; }
