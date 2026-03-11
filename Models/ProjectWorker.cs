@@ -20,6 +20,8 @@ public class ProjectWorker
 
     public string Progress { get; set; } = "Not Started";
 
+    public DateTime? StartDate { get; set; }
+
     public DateTime? Deadline { get; set; }
 
     public int? Salary  { get; set; }
