@@ -2,6 +2,21 @@
 @{
     ViewData["Title"] = "Projects";
     var hasWorkers = (bool)(ViewBag.HasWorkers ?? false);
+
+    string TimeRemaining(DateTime? deadline)
+    {
+        if (!deadline.HasValue) return "—";
+        var today = DateTime.Today;
+        if (deadline.Value.Date < today) return "Overdue";
+        if (deadline.Value.Date == today) return "Today";
+        int months = 0;
+        var temp = today;
+        while (temp.AddMonths(months + 1) <= deadline.Value.Date) months++;
+        int days = (int)(deadline.Value.Date - temp.AddMonths(months)).TotalDays;
+        if (months == 0) return $"{days}d";
+        if (days == 0) return $"{months}mo";
+        return $"{months}mo {days}d";
+    }
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -84,6 +99,7 @@ else
             <th>Status</th>
             <th>Leader</th>
             <th>Deadline</th>
+            <th>Time Remaining</th>
         </tr>
         </thead>
         <tbody id="projectsTable">
@@ -112,6 +128,13 @@ else
                     }
                 </td>
                 <td>@(p.Deadline.HasValue ? p.Deadline.Value.ToString("yyyy-MM-dd") : "—")</td>
+                <td>
+                    @{
+                        var tr = TimeRemaining(p.Deadline);
+                        var trClass = tr == "Overdue" ? "text-danger fw-bold" : tr == "Today" ? "text-warning fw-bold" : "text-success";
+                    }
+                    <span class="@trClass">@tr</span>
+                </td>
             </tr>
         }
         </tbody>

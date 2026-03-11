@@ -51,6 +51,7 @@ else
                 <th>Role</th>
                 <th>Description</th>
                 <th>Progress</th>
+                <th>Start Date</th>
                 <th>Deadline</th>
             </tr>
         </thead>
@@ -62,6 +63,7 @@ else
                     <td>@pw.Task</td>
                     <td>@pw.Description</td>
                     <td>@pw.Progress</td>
+                    <td>@(pw.StartDate.HasValue ? pw.StartDate.Value.ToString("yyyy-MM-dd") : "—")</td>
                     <td>@(pw.Deadline.HasValue ? pw.Deadline.Value.ToString("yyyy-MM-dd") : "—")</td>
                 </tr>
             }
@@ -84,7 +86,8 @@ else
             var workerEnd = (pw.Deadline.HasValue && pw.Deadline.Value.Date < projectEnd.Value)
                 ? pw.Deadline.Value.Date
                 : projectEnd.Value;
-            var from = today > workerEnd ? workerEnd : today;
+            var from = pw.StartDate.HasValue ? pw.StartDate.Value.Date : today;
+            if (from > workerEnd) from = workerEnd;
 
             var workingDays = w.CountWorkingDaysInRange(from, workerEnd);
             var hoursPerDay = (w.WorkEnd - w.WorkStart).TotalHours;
