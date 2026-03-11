@@ -141,6 +141,14 @@ public class Worker
         return GetWorkingDaysInMonth(now.Year, now.Month);
     }
 
+    public int CountWorkingDaysInRange(DateTime from, DateTime to)
+    {
+        int count = 0;
+        for (var d = from.Date; d <= to.Date; d = d.AddDays(1))
+            if (IsWorkingDay(d.DayOfWeek)) count++;
+        return count;
+    }
+
     // --- Часы в день (с учётом ночных смен)
     private double GetHoursPerDay()
     {

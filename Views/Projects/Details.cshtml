@@ -1,9 +1,31 @@
 @model ManagementSystemApp.Models.Project
+@using ManagementSystemApp.Models
+@{
+    string TimeRemaining(DateTime? deadline)
+    {
+        if (!deadline.HasValue) return "—";
+        var today = DateTime.Today;
+        if (deadline.Value.Date < today) return "Overdue";
+        if (deadline.Value.Date == today) return "Today";
+        int months = 0;
+        var temp = today;
+        while (temp.AddMonths(months + 1) <= deadline.Value.Date) months++;
+        int days = (int)(deadline.Value.Date - temp.AddMonths(months)).TotalDays;
+        if (months == 0) return $"{days}d";
+        if (days == 0) return $"{months}mo";
+        return $"{months}mo {days}d";
+    }
+}
 <h2>@Model.Name</h2>
 
 <p><strong>Budget:</strong> @($"{Model.Budget:0.##} {Model.Currency}")</p>
 <p><strong>Status:</strong> @Model.Status</p>
 <p><strong>Deadline:</strong> @(Model.Deadline.HasValue ? Model.Deadline.Value.ToString("yyyy-MM-dd") : "—")</p>
+@{
+    var tr = TimeRemaining(Model.Deadline);
+    var trClass = tr == "Overdue" ? "text-danger fw-bold" : tr == "Today" ? "text-warning fw-bold" : "text-success";
+}
+<p><strong>Time Remaining:</strong> <span class="@trClass">@tr</span></p>
 <p><strong>Leader:</strong>
     @if (Model.Leader != null)
     {
@@ -45,6 +67,92 @@ else
             }
         </tbody>
     </table>
+}
+
+@{
+    var today = DateTime.Today;
+    var projectEnd = Model.Deadline?.Date;
+
+    if (projectEnd.HasValue && Model.ProjectWorkers != null && Model.ProjectWorkers.Any(pw => pw.Worker != null))
+    {
+        decimal totalEstimatedCost = 0;
+        var workerRows = new List<(string Name, int WorkingDays, double Hours, decimal HourlyRate, decimal Cost, bool CurrencyMismatch)>();
+
+        foreach (var pw in Model.ProjectWorkers.Where(pw => pw.Worker != null))
+        {
+            var w = pw.Worker!;
+            var workerEnd = (pw.Deadline.HasValue && pw.Deadline.Value.Date < projectEnd.Value)
+                ? pw.Deadline.Value.Date
+                : projectEnd.Value;
+            var from = today > workerEnd ? workerEnd : today;
+
+            var workingDays = w.CountWorkingDaysInRange(from, workerEnd);
+            var hoursPerDay = (w.WorkEnd - w.WorkStart).TotalHours;
+            if (hoursPerDay < 0) hoursPerDay += 24;
+            var totalHours = workingDays * hoursPerDay;
+            var hourlyRate = w.HourlySalary;
+            var cost = (decimal)totalHours * hourlyRate;
+            var mismatch = w.Currency.ToString() != Model.Currency;
+
+            if (!mismatch) totalEstimatedCost += cost;
+
+            workerRows.Add((w.Name, workingDays, totalHours, hourlyRate, cost, mismatch));
+        }
+
+        var remaining = Model.Budget - totalEstimatedCost;
+        var overBudget = remaining < 0;
+
+        <h4 class="mt-4">Budget Forecast</h4>
+        <table class="table table-sm table-bordered" style="max-width: 700px;">
+            <thead class="table-light">
+                <tr>
+                    <th>Worker</th>
+                    <th>Working Days</th>
+                    <th>Est. Hours</th>
+                    <th>Hourly Rate</th>
+                    <th>Est. Cost</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in workerRows)
+                {
+                    <tr class="@(row.CurrencyMismatch ? "table-warning" : "")">
+                        <td>@row.Name</td>
+                        <td>@row.WorkingDays</td>
+                        <td>@row.Hours.ToString("F1")</td>
+                        <td>@row.HourlyRate.ToString("F2") @Model.Currency</td>
+                        <td>
+                            @if (row.CurrencyMismatch)
+                            {
+                                <span class="text-muted">— (different currency)</span>
+                            }
+                            else
+                            {
+                                @($"{row.Cost:F2} {Model.Currency}")
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr class="table-secondary fw-bold">
+                    <td colspan="4">Total Estimated Cost</td>
+                    <td>@($"{totalEstimatedCost:F2} {Model.Currency}")</td>
+                </tr>
+                <tr class="@(overBudget ? "table-danger fw-bold" : "table-success fw-bold")">
+                    <td colspan="4">Remaining Budget</td>
+                    <td>
+                        @($"{remaining:F2} {Model.Currency}")
+                        @if (overBudget) { <span>⚠️ Budget exceeded!</span> }
+                    </td>
+                </tr>
+            </tfoot>
+        </table>
+    }
+    else if (!projectEnd.HasValue)
+    {
+        <p class="text-muted mt-3"><em>Set a project deadline to see the budget forecast.</em></p>
+    }
 }
 
 <p>
