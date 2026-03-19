@@ -20,7 +20,7 @@
 
 <p><strong>Budget:</strong> @($"{Model.Budget:0.##} {Model.Currency}")</p>
 <p><strong>Status:</strong> @Model.Status</p>
-<p><strong>Deadline:</strong> @(Model.Deadline.HasValue ? Model.Deadline.Value.ToString("yyyy-MM-dd") : "—")</p>
+<p><strong>Deadline:</strong> @(Model.Deadline.HasValue ? Model.Deadline.Value.ToString("dd.MM.yyyy") : "—")</p>
 @{
     var tr = TimeRemaining(Model.Deadline);
     var trClass = tr == "Overdue" ? "text-danger fw-bold" : tr == "Today" ? "text-warning fw-bold" : "text-success";
@@ -63,8 +63,8 @@ else
                     <td>@pw.Task</td>
                     <td>@pw.Description</td>
                     <td>@pw.Progress</td>
-                    <td>@(pw.StartDate.HasValue ? pw.StartDate.Value.ToString("yyyy-MM-dd") : "—")</td>
-                    <td>@(pw.Deadline.HasValue ? pw.Deadline.Value.ToString("yyyy-MM-dd") : "—")</td>
+                    <td>@(pw.StartDate.HasValue ? pw.StartDate.Value.ToString("dd.MM.yyyy") : "—")</td>
+                    <td>@(pw.Deadline.HasValue ? pw.Deadline.Value.ToString("dd.MM.yyyy") : "—")</td>
                 </tr>
             }
         </tbody>

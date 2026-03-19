@@ -17,8 +17,8 @@
     <p><strong>Role:</strong> @(string.IsNullOrEmpty(Model.Task) ? "—" : Model.Task)</p>
     <p><strong>Description:</strong> @(string.IsNullOrEmpty(Model.Description) ? "—" : Model.Description)</p>
     <p><strong>Progress:</strong> @Model.Progress</p>
-    <p><strong>Start Date:</strong> @(Model.StartDate.HasValue ? Model.StartDate.Value.ToString("yyyy-MM-dd") : "—")</p>
-    <p><strong>Deadline:</strong> @(Model.Deadline.HasValue ? Model.Deadline.Value.ToString("yyyy-MM-dd") : "—")</p>
+    <p><strong>Start Date:</strong> @(Model.StartDate.HasValue ? Model.StartDate.Value.ToString("dd.MM.yyyy") : "—")</p>
+    <p><strong>Deadline:</strong> @(Model.Deadline.HasValue ? Model.Deadline.Value.ToString("dd.MM.yyyy") : "—")</p>
 
     <hr />
 
