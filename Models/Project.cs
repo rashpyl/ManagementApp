@@ -19,6 +19,8 @@ public class Project
     [Required]
     public string Status { get; set; } = "Planned"; // Planned, Active, Completed, On Hold
 
+    public DateTime? StartDate { get; set; }
+
     public DateTime? Deadline { get; set; }
     
     // Leader

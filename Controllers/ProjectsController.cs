@@ -69,6 +69,7 @@ public class ProjectsController : Controller
             Currency = vm.Currency,
             Status = vm.Status,
             LeaderId = vm.LeaderId,
+            StartDate = vm.StartDate,
             Deadline = vm.Deadline
         };
 
@@ -114,6 +115,7 @@ public class ProjectsController : Controller
             Currency = project.Currency,
             Status = project.Status,
             LeaderId = project.LeaderId,
+            StartDate = project.StartDate,
             Deadline = project.Deadline,
             SelectedWorkerIds = selectedIds,
             WorkerOptions = _context.Workers
@@ -149,6 +151,7 @@ public class ProjectsController : Controller
         project.Currency = vm.Currency;
         project.Status = vm.Status;
         project.LeaderId = vm.LeaderId;
+        project.StartDate = vm.StartDate;
         project.Deadline = vm.Deadline;
 
         // Sync project workers (many-to-many)
@@ -196,6 +199,7 @@ public class ProjectsController : Controller
         project.Currency = vm.Currency;
         project.Status = vm.Status;
         project.LeaderId = vm.LeaderId;
+        project.StartDate = vm.StartDate;
         project.Deadline = vm.Deadline;
 
         var selected = (vm.SelectedWorkerIds ?? new()).Distinct().ToHashSet();
