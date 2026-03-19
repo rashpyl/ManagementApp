@@ -127,7 +127,7 @@ else
                         <span>—</span>
                     }
                 </td>
-                <td>@(p.Deadline.HasValue ? p.Deadline.Value.ToString("yyyy-MM-dd") : "—")</td>
+                <td>@(p.Deadline.HasValue ? p.Deadline.Value.ToString("dd.MM.yyyy") : "—")</td>
                 <td>
                     @{
                         var tr = TimeRemaining(p.Deadline);

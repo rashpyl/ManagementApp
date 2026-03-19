@@ -58,7 +58,7 @@ public class ProjectWorkersController : Controller
         if (pw.Deadline.HasValue && existing.Project?.Deadline.HasValue == true
             && pw.Deadline.Value > existing.Project.Deadline.Value)
         {
-            TempData["Warning"] = $"Warning: worker deadline ({pw.Deadline.Value:yyyy-MM-dd}) exceeds the project deadline ({existing.Project.Deadline.Value:yyyy-MM-dd}).";
+            TempData["Warning"] = $"Warning: worker deadline ({pw.Deadline.Value:dd.MM.yyyy}) exceeds the project deadline ({existing.Project.Deadline.Value:dd.MM.yyyy}).";
         }
 
         _context.SaveChanges();

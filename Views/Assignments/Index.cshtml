@@ -39,8 +39,8 @@ else
             <tr>
                 <td>@a.Title</td>
                 <td>@a.Status</td>
-                <td>@(a.DueAt?.ToString("yyyy-MM-dd HH:mm") ?? "—")</td>
-                <td>@a.CreatedAt.ToString("yyyy-MM-dd HH:mm")</td>
+                <td>@(a.DueAt?.ToString("dd.MM.yyyy HH:mm") ?? "—")</td>
+                <td>@a.CreatedAt.ToString("dd.MM.yyyy HH:mm")</td>
                 <td class="text-end">
                     <a class="btn btn-sm btn-outline-primary" asp-action="Edit" asp-route-id="@a.Id">Edit</a>
                     <form asp-action="Delete" asp-route-id="@a.Id" method="post" class="d-inline">
