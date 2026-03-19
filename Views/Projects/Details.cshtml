@@ -20,6 +20,7 @@
 
 <p><strong>Budget:</strong> @($"{Model.Budget:0.##} {Model.Currency}")</p>
 <p><strong>Status:</strong> @Model.Status</p>
+<p><strong>Start Date:</strong> @(Model.StartDate.HasValue ? Model.StartDate.Value.ToString("dd.MM.yyyy") : "—")</p>
 <p><strong>Deadline:</strong> @(Model.Deadline.HasValue ? Model.Deadline.Value.ToString("dd.MM.yyyy") : "—")</p>
 @{
     var tr = TimeRemaining(Model.Deadline);
@@ -73,23 +74,32 @@ else
 
 @{
     var today = DateTime.Today;
+    var projectStart = Model.StartDate?.Date;
     var projectEnd = Model.Deadline?.Date;
 
     if (projectEnd.HasValue && Model.ProjectWorkers != null && Model.ProjectWorkers.Any(pw => pw.Worker != null))
     {
         decimal totalEstimatedCost = 0;
-        var workerRows = new List<(string Name, int WorkingDays, double Hours, decimal HourlyRate, decimal Cost, bool CurrencyMismatch)>();
+        var workerRows = new List<(string Name, int WorkingDays, double Hours, decimal HourlyRate, decimal Cost, bool CurrencyMismatch, bool OutOfRange)>();
 
         foreach (var pw in Model.ProjectWorkers.Where(pw => pw.Worker != null))
         {
             var w = pw.Worker!;
-            var workerEnd = (pw.Deadline.HasValue && pw.Deadline.Value.Date < projectEnd.Value)
-                ? pw.Deadline.Value.Date
-                : projectEnd.Value;
-            var from = pw.StartDate.HasValue ? pw.StartDate.Value.Date : today;
-            if (from > workerEnd) from = workerEnd;
 
-            var workingDays = w.CountWorkingDaysInRange(from, workerEnd);
+            var workerFrom = pw.StartDate.HasValue ? pw.StartDate.Value.Date : (projectStart ?? today);
+            var workerEnd = pw.Deadline.HasValue ? pw.Deadline.Value.Date : projectEnd.Value;
+
+            var outOfRange = workerFrom < (projectStart ?? workerFrom) || workerEnd > projectEnd.Value
+                             || (pw.StartDate.HasValue && pw.Deadline.HasValue && pw.StartDate.Value.Date > pw.Deadline.Value.Date);
+
+            if (outOfRange)
+            {
+                workerRows.Add((w.Name, 0, 0, w.HourlySalary, 0, false, true));
+                continue;
+            }
+
+            var effectiveEnd = workerEnd < projectEnd.Value ? workerEnd : projectEnd.Value;
+            var workingDays = w.CountWorkingDaysInRange(workerFrom, effectiveEnd);
             var hoursPerDay = (w.WorkEnd - w.WorkStart).TotalHours;
             if (hoursPerDay < 0) hoursPerDay += 24;
             var totalHours = workingDays * hoursPerDay;
@@ -99,7 +109,7 @@ else
 
             if (!mismatch) totalEstimatedCost += cost;
 
-            workerRows.Add((w.Name, workingDays, totalHours, hourlyRate, cost, mismatch));
+            workerRows.Add((w.Name, workingDays, totalHours, hourlyRate, cost, mismatch, false));
         }
 
         var remaining = Model.Budget - totalEstimatedCost;
@@ -119,21 +129,28 @@ else
             <tbody>
                 @foreach (var row in workerRows)
                 {
-                    <tr class="@(row.CurrencyMismatch ? "table-warning" : "")">
+                    <tr class="@(row.OutOfRange ? "table-danger" : row.CurrencyMismatch ? "table-warning" : "")">
                         <td>@row.Name</td>
-                        <td>@row.WorkingDays</td>
-                        <td>@row.Hours.ToString("F1")</td>
-                        <td>@row.HourlyRate.ToString("F2") @Model.Currency</td>
-                        <td>
-                            @if (row.CurrencyMismatch)
-                            {
-                                <span class="text-muted">— (different currency)</span>
-                            }
-                            else
-                            {
-                                @($"{row.Cost:F2} {Model.Currency}")
-                            }
-                        </td>
+                        @if (row.OutOfRange)
+                        {
+                            <td colspan="4" class="text-danger fst-italic">Working hours are out of range within project dates</td>
+                        }
+                        else
+                        {
+                            <td>@row.WorkingDays</td>
+                            <td>@row.Hours.ToString("F1")</td>
+                            <td>@row.HourlyRate.ToString("F2") @Model.Currency</td>
+                            <td>
+                                @if (row.CurrencyMismatch)
+                                {
+                                    <span class="text-muted">— (different currency)</span>
+                                }
+                                else
+                                {
+                                    @($"{row.Cost:F2} {Model.Currency}")
+                                }
+                            </td>
+                        }
                     </tr>
                 }
             </tbody>

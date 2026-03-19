@@ -44,8 +44,15 @@ ViewData["Title"] = "Add New Project";
     </div>
 
     <div class="mb-3">
-        <label asp-for="Deadline" class="form-label">Deadline</label>
-        <input asp-for="Deadline" type="date" class="form-control" />
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            <label asp-for="StartDate" class="form-label">Start Date</label>
+            <input asp-for="StartDate" type="date" class="form-control" />
+        </div>
+        <div class="col-md-6 mb-3">
+            <label asp-for="Deadline" class="form-label">Deadline</label>
+            <input asp-for="Deadline" type="date" class="form-control" />
+        </div>
     </div>
 
     <div class="mb-3">
