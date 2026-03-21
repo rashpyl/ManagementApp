@@ -1,0 +1,1225 @@
+==== ./Models/ViewModels/ProjectUpsertViewModel.cs ====
+using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Mvc.Rendering;
+
+namespace ManagementSystemApp.Models.ViewModels
+{
+    public class ProjectUpsertViewModel
+    {
+        public int Id { get; set; } // 0 for Create, >0 for Edit
+
+        // Project fields
+        [Required] public string Name { get; set; } = string.Empty;
+
+        [Range(0, 9999999999.99)]
+        public decimal Budget { get; set; }
+
+        [Required, StringLength(3)]
+        public string Currency { get; set; } = "CZK";
+
+        [Required]
+        public string Status { get; set; } = "Planned";
+
+        // Leader (required)
+        [Required]
+        public int? LeaderId { get; set; }
+
+        // Project workers (optional, multiselect)
+        public List<int> SelectedWorkerIds { get; set; } = new();
+
+        // For dropdowns
+        public List<SelectListItem> WorkerOptions { get; set; } = new();
+    }
+}-e \n\n
+==== ./Models/ViewModels/ProjectCreateViewModel.cs ====
+using System.ComponentModel.DataAnnotations;
+using ManagementSystemApp.Models;
+using Microsoft.AspNetCore.Mvc.Rendering;
+
+namespace ManagementSystemApp.Models.ViewModels
+{
+    public class ProjectCreateViewModel
+    {
+        // Project fields
+        [Required] public string Name { get; set; } = string.Empty;
+        public decimal Budget { get; set; }
+        [Required] public string Status { get; set; } = "Planned";
+
+        // Leader (single select)
+        public int? LeaderId { get; set; }
+
+        // Other workers (multi-select)
+        public List<int> SelectedWorkerIds { get; set; } = new();
+
+        // For dropdowns
+        public List<SelectListItem> WorkerOptions { get; set; } = new();
+    }
+}-e \n\n
+==== ./Models/Worker.cs ====
+using System.ComponentModel.DataAnnotations;
+
+namespace ManagementSystemApp.Models;
+
+public class Worker
+{
+    public int Id { get; set; }
+    [Required]
+    public string Name { get; set; } = string.Empty;
+    [Required]
+    public string Email { get; set; } = string.Empty;
+    [Required]
+    public string Phone { get; set; } = string.Empty;
+    [Required]
+    public decimal Salary { get; set; }
+    [Required]
+    public string Position { get; set; } = string.Empty;
+    
+    public string? City { get; set; }                // Город
+    public string? Department { get; set; }          // Отдел
+    public string? Supervisor { get; set; }          // Кто в подчинении (или у кого он в подчинении)
+    public int? ExperienceYears { get; set; }        // Стаж (лет)
+    public int? CompanyYears { get; set; }           // Сколько лет в компании
+    public string? ExperienceLevel { get; set; }     // Уровень опыта (Junior, Middle, Senior)
+    public string? Strengths { get; set; }           // Сильные стороны
+    public string? Education { get; set; }           // Образование
+    public string? ExpertiseLevel { get; set; }      // Ученик, Мастер, Эксперт
+
+    // Allocations to projects
+    public List<string> Allocation { get; set; } = new(); // prevents null
+}-e \n\n
+==== ./Models/ErrorViewModel.cs ====
+namespace ManagementSystemApp.Models;
+
+public class ErrorViewModel
+{
+    public string? RequestId { get; set; }
+
+    public bool ShowRequestId => !string.IsNullOrEmpty(RequestId);
+}-e \n\n
+==== ./Models/Project.cs ====
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+
+namespace ManagementSystemApp.Models;
+
+public class Project
+{
+    public int Id { get; set; }
+
+    [Required]
+    public string Name { get; set; } = string.Empty;
+    
+    [Column(TypeName = "decimal(12,2)")]
+    public decimal Budget { get; set; }
+    
+    [Required, StringLength(3)]
+    public string Currency { get; set; } = "CZK";
+
+    [Required]
+    public string Status { get; set; } = "Planned"; // Planned, Active, Completed, On Hold
+    
+    // Leader
+    public int? LeaderId { get; set; }
+    public Worker? Leader { get; set; }
+
+    // Navigation: Workers in this project
+    public List<ProjectWorker> ProjectWorkers { get; set; } = new();
+}-e \n\n
+==== ./Models/ProjectWorker.cs ====
+using System.ComponentModel.DataAnnotations;
+
+namespace ManagementSystemApp.Models;
+
+public class ProjectWorker
+{
+    public int Id { get; set; }
+
+    public int WorkerId { get; set; }
+    public Worker Worker { get; set; }
+
+    public int ProjectId { get; set; }
+    public Project Project { get; set; }
+
+    public DateTime ApplyDate { get; set; } = DateTime.Now;
+    
+    public string Task { get; set; } = string.Empty;
+    
+    public int? Salary  { get; set; }
+}-e \n\n
+==== ./Models/Assignment.cs ====
+using System.ComponentModel.DataAnnotations;
+
+namespace ManagementSystemApp.Models;
+
+public class Assignment
+{
+    public int Id { get; set; }
+
+    // link to the specific Project↔Worker row
+    public int ProjectWorkerId { get; set; }
+    public ProjectWorker ProjectWorker { get; set; } = default!;
+
+    [Required, StringLength(120)]
+    public string Title { get; set; } = string.Empty;
+
+    [StringLength(1000)]
+    public string? Description { get; set; }
+
+    // optional deadline
+    public DateTime? DueAt { get; set; }
+
+    // simple workflow
+    [Required, StringLength(20)]
+    public string Status { get; set; } = "Assigned"; // Assigned, InProgress, Done, Blocked
+
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}-e \n\n
+==== ./Controllers/WorkersController.cs ====
+using ManagementSystemApp.Data;
+using Microsoft.AspNetCore.Mvc;
+
+namespace ManagementSystemApp.Controllers;
+
+public class WorkersController : Controller
+{
+    private readonly ApplicationDbContext context;
+    
+    public WorkersController(ApplicationDbContext context)
+    {
+        this.context = context;
+    }
+    
+    public IActionResult Index()
+    {
+        var workers = context.Workers.ToList();
+        return View(workers);
+    }
+    
+    [HttpGet]
+    public IActionResult GetAllWorkers()
+    {
+        var allWorkers = context.Workers.ToList();
+        return Ok(allWorkers);
+    }
+
+    [HttpPost]
+    public IActionResult Create()
+    {
+        return View();
+    }
+
+    [HttpPut]
+    public IActionResult Edit(int id)
+    {
+        return View();
+    }
+
+    [HttpDelete]
+    public IActionResult Delete(int id)
+    {
+        return View();
+    }
+    
+    
+}-e \n\n
+==== ./Controllers/AssignmentController.cs ====
+using ManagementSystemApp.Data;
+using ManagementSystemApp.Models;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+
+namespace ManagementSystemApp.Controllers
+{
+    [Route("[controller]")] // /Assignments
+    public class AssignmentsController : Controller
+    {
+        private readonly ApplicationDbContext _context;
+        public AssignmentsController(ApplicationDbContext context) => _context = context;
+
+        // /Assignments/Index?projectId=1&workerId=2
+        [HttpGet("Index")]
+        public IActionResult Index(int projectId, int workerId)
+        {
+            if (projectId <= 0 || workerId <= 0)
+                return BadRequest("projectId and workerId are required.");
+
+            var pw = _context.ProjectWorkers
+                .Include(x => x.Project)
+                .Include(x => x.Worker)
+                .FirstOrDefault(x => x.ProjectId == projectId && x.WorkerId == workerId);
+
+            if (pw == null) return NotFound("Project/Worker assignment not found.");
+
+            var items = _context.Assignments
+                .Where(a => a.ProjectWorkerId == pw.Id)
+                .OrderByDescending(a => a.CreatedAt)
+                .ToList();
+
+            ViewBag.ProjectWorker = pw;
+            return View(items);
+        }
+
+        // Prefer clean route: /Assignments/Create/1/2
+        [HttpGet("Create/{projectId:int}/{workerId:int}")]
+        public IActionResult CreateByRoute(int projectId, int workerId)
+            => Create(projectId, workerId); // reuse logic
+
+        // Also support querystring: /Assignments/Create?projectId=1&workerId=2
+        [HttpGet("Create")]
+        public IActionResult Create(int projectId, int workerId)
+        {
+            if (projectId <= 0 || workerId <= 0)
+            {
+                TempData["Error"] = "Open this page from a project worker link. (Missing projectId/workerId)";
+                return RedirectToAction("Index", "Projects");
+            }
+
+            var pw = _context.ProjectWorkers
+                .Include(x => x.Project).Include(x => x.Worker)
+                .FirstOrDefault(x => x.ProjectId == projectId && x.WorkerId == workerId);
+
+            if (pw == null) return NotFound("Project/Worker assignment not found.");
+
+            ViewBag.ProjectWorker = pw;
+            return View(new Assignment { ProjectWorkerId = pw.Id });
+        }
+
+        [HttpPost("Create")]
+        [ValidateAntiForgeryToken]
+        public IActionResult Create(Assignment assignment)
+        {
+            if (assignment.ProjectWorkerId <= 0)
+                ModelState.AddModelError("", "Internal error: Project/Worker link is missing.");
+
+            var pw = _context.ProjectWorkers
+                .Include(x => x.Project).Include(x => x.Worker)
+                .FirstOrDefault(x => x.Id == assignment.ProjectWorkerId);
+
+            if (pw == null)
+                ModelState.AddModelError("", "Assignment (project/worker) not found.");
+
+            if (!ModelState.IsValid)
+            {
+                ViewBag.ProjectWorker = pw; // make page render again with errors
+                return View(assignment);
+            }
+
+            _context.Assignments.Add(assignment);
+            _context.SaveChanges();
+
+            return RedirectToAction(nameof(Index), new { projectId = pw.ProjectId, workerId = pw.WorkerId });
+        }
+
+        [HttpGet("Edit/{id:int}")]
+        public IActionResult Edit(int id)
+        {
+            var assignment = _context.Assignments
+                .Include(a => a.ProjectWorker).ThenInclude(pw => pw.Project)
+                .Include(a => a.ProjectWorker).ThenInclude(pw => pw.Worker)
+                .FirstOrDefault(a => a.Id == id);
+            if (assignment == null) return NotFound();
+
+            return View(assignment);
+        }
+
+        [HttpPost("Edit/{id:int}")]
+        [ValidateAntiForgeryToken]
+        public IActionResult Edit(int id, Assignment updated)
+        {
+            if (id != updated.Id) return BadRequest();
+
+            var assignment = _context.Assignments
+                .Include(a => a.ProjectWorker)
+                .FirstOrDefault(a => a.Id == id);
+            if (assignment == null) return NotFound();
+
+            if (!ModelState.IsValid) return View(updated);
+
+            assignment.Title = updated.Title;
+            assignment.Description = updated.Description;
+            assignment.DueAt = updated.DueAt;
+            assignment.Status = updated.Status;
+
+            _context.SaveChanges();
+
+            return RedirectToAction(nameof(Index),
+                new { projectId = assignment.ProjectWorker.ProjectId, workerId = assignment.ProjectWorker.WorkerId });
+        }
+
+        [HttpPost("Delete/{id:int}")]
+        [ValidateAntiForgeryToken]
+        public IActionResult Delete(int id)
+        {
+            var assignment = _context.Assignments
+                .Include(a => a.ProjectWorker)
+                .FirstOrDefault(a => a.Id == id);
+            if (assignment == null) return NotFound();
+
+            var projectId = assignment.ProjectWorker.ProjectId;
+            var workerId = assignment.ProjectWorker.WorkerId;
+
+            _context.Assignments.Remove(assignment);
+            _context.SaveChanges();
+
+            return RedirectToAction(nameof(Index), new { projectId, workerId });
+        }
+    }
+}
+-e \n\n
+==== ./Controllers/HomeController.cs ====
+using System.Diagnostics;
+using Microsoft.AspNetCore.Mvc;
+using ManagementSystemApp.Models;
+
+namespace ManagementSystemApp.Controllers;
+
+public class HomeController : Controller
+{
+    private readonly ILogger<HomeController> _logger;
+
+    public HomeController(ILogger<HomeController> logger)
+    {
+        _logger = logger;
+    }
+
+    public IActionResult Index()
+    {
+        return View();
+    }
+
+    public IActionResult Privacy()
+    {
+        return View();
+    }
+
+    [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+    public IActionResult Error()
+    {
+        return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
+    }
+}-e \n\n
+==== ./Controllers/ProjectsController.cs ====
+using ManagementSystemApp.Data;
+using ManagementSystemApp.Models;
+using ManagementSystemApp.Models.ViewModels;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
+using System.Linq;
+
+public class ProjectsController : Controller
+{
+    private readonly ApplicationDbContext _context;
+    public ProjectsController(ApplicationDbContext context) => _context = context;
+
+    public IActionResult Index()
+    {
+        var projects = _context.Projects
+            .Include(p => p.Leader)
+            .AsNoTracking()
+            .ToList();
+
+        ViewBag.HasWorkers = _context.Workers.Any();
+        return View(projects);
+    }
+
+    // ---------- CREATE ----------
+    [HttpGet]
+    public IActionResult Create()
+    {
+        if (!_context.Workers.Any())
+        {
+            TempData["Error"] = "Please add at least one worker before creating a project.";
+            return RedirectToAction("Create", "Workers");
+        }
+
+        var vm = new ProjectUpsertViewModel
+        {
+            WorkerOptions = _context.Workers
+                .Select(w => new SelectListItem { Value = w.Id.ToString(), Text = w.Name })
+                .ToList(),
+            Status = "Planned",
+            Currency = "CZK"
+        };
+
+        return View(vm);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public IActionResult Create(ProjectUpsertViewModel vm)
+    {
+        vm.WorkerOptions = _context.Workers
+            .Select(w => new SelectListItem { Value = w.Id.ToString(), Text = w.Name })
+            .ToList();
+
+        if (!ModelState.IsValid)
+            return View(vm);
+
+        // Ensure the selected leader exists
+        if (vm.LeaderId == null || !_context.Workers.Any(w => w.Id == vm.LeaderId.Value))
+        {
+            ModelState.AddModelError(nameof(vm.LeaderId), "Selected leader does not exist.");
+            return View(vm);
+        }
+
+        var project = new Project
+        {
+            Name = vm.Name,
+            Budget = vm.Budget,
+            Currency = vm.Currency,
+            Status = vm.Status,
+            LeaderId = vm.LeaderId
+        };
+
+        _context.Projects.Add(project);
+        _context.SaveChanges();
+
+        // Add selected workers to join table (optional list; can include or exclude leader)
+        var workerIds = (vm.SelectedWorkerIds ?? new()).Distinct().ToList();
+
+        foreach (var wid in workerIds)
+        {
+            _context.ProjectWorkers.Add(new ProjectWorker
+            {
+                ProjectId = project.Id,
+                WorkerId = wid,
+                Task = "Unassigned"
+            });
+        }
+
+        _context.SaveChanges();
+        return RedirectToAction(nameof(Details), new { id = project.Id });
+    }
+
+    // ---------- EDIT ----------
+    [HttpGet]
+    public IActionResult Edit(int id)
+    {
+        var project = _context.Projects
+            .Include(p => p.ProjectWorkers)
+            .FirstOrDefault(p => p.Id == id);
+
+        if (project == null) return NotFound();
+
+        var vm = new ProjectUpsertViewModel
+        {
+            Id = project.Id,
+            Name = project.Name,
+            Budget = project.Budget,
+            Currency = project.Currency,
+            Status = project.Status,
+            LeaderId = project.LeaderId,
+            SelectedWorkerIds = project.ProjectWorkers.Select(pw => pw.WorkerId).ToList(),
+            WorkerOptions = _context.Workers
+                .Select(w => new SelectListItem { Value = w.Id.ToString(), Text = w.Name })
+                .ToList()
+        };
+
+        return View(vm);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public IActionResult Edit(int id, ProjectUpsertViewModel vm)
+    {
+        if (id != vm.Id) return BadRequest();
+
+        vm.WorkerOptions = _context.Workers
+            .Select(w => new SelectListItem { Value = w.Id.ToString(), Text = w.Name })
+            .ToList();
+
+        if (!ModelState.IsValid)
+            return View(vm);
+
+        var project = _context.Projects
+            .Include(p => p.ProjectWorkers)
+            .FirstOrDefault(p => p.Id == id);
+
+        if (project == null) return NotFound();
+
+        // Update scalar fields
+        project.Name = vm.Name;
+        project.Budget = vm.Budget;
+        project.Currency = vm.Currency;
+        project.Status = vm.Status;
+        project.LeaderId = vm.LeaderId;
+
+        // Sync project workers (many-to-many)
+        var selected = (vm.SelectedWorkerIds ?? new()).Distinct().ToHashSet();
+        var existing = project.ProjectWorkers.Select(pw => pw.WorkerId).ToHashSet();
+
+        // Add new
+        var toAdd = selected.Except(existing).ToList();
+        foreach (var wid in toAdd)
+        {
+            _context.ProjectWorkers.Add(new ProjectWorker
+            {
+                ProjectId = project.Id,
+                WorkerId = wid,
+                Task = "Unassigned"
+            });
+        }
+
+        // Remove unselected
+        var toRemove = existing.Except(selected).ToList();
+        if (toRemove.Any())
+        {
+            var removeRows = project.ProjectWorkers.Where(pw => toRemove.Contains(pw.WorkerId)).ToList();
+            _context.ProjectWorkers.RemoveRange(removeRows);
+        }
+
+        _context.SaveChanges();
+        return RedirectToAction(nameof(Details), new { id = project.Id });
+    }
+
+    // ---------- DETAILS ----------
+    public IActionResult Details(int id)
+    {
+        var project = _context.Projects
+            .Include(p => p.Leader)
+            .Include(p => p.ProjectWorkers).ThenInclude(pw => pw.Worker)
+            .FirstOrDefault(p => p.Id == id);
+
+        if (project == null) return NotFound();
+        return View(project);
+    }
+}
+-e \n\n
+==== ./Data/AppDbContext.cs ====
+using Microsoft.EntityFrameworkCore;
+using ManagementSystemApp.Models;
+
+namespace ManagementSystemApp.Data;
+
+public class ApplicationDbContext : DbContext
+{
+    public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
+        : base(options) { }
+
+    public DbSet<Worker> Workers { get; set; }
+    public DbSet<Project> Projects { get; set; }
+    public DbSet<ProjectWorker> ProjectWorkers { get; set; }
+
+    public DbSet<Assignment> Assignments { get; set; } = default!;
+
+    
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<ProjectWorker>()
+            .HasOne(pw => pw.Worker)
+            .WithMany() // You can use .WithMany(w => w.Allocations) if Worker has navigation property
+            .HasForeignKey(pw => pw.WorkerId);
+
+        modelBuilder.Entity<ProjectWorker>()
+            .HasOne(pw => pw.Project)
+            .WithMany(p => p.ProjectWorkers)
+            .HasForeignKey(pw => pw.ProjectId);
+        
+        // ✅ Seed Workers
+        modelBuilder.Entity<Worker>().HasData(
+            new Worker { Id = 1, Name = "Alice Johnson", Email = "alice@example.com", Phone = "1234567890", Position = "Developer", Salary = 5000 },
+            new Worker { Id = 2, Name = "Bob Smith", Email = "bob@example.com", Phone = "9876543210", Position = "Manager", Salary = 7000 },
+            new Worker { Id = 3, Name = "Charlie Brown", Email = "charlie@example.com", Phone = "5551112222", Position = "Designer", Salary = 4500 }
+        );
+
+        // ✅ Seed Projects (now with Currency; LeaderId optional)
+        modelBuilder.Entity<Project>().HasData(
+            new Project { Id = 1, Name = "E-Commerce Website", Budget = 15000m, Currency = "CZK", Status = "Active",   LeaderId = 1 },
+            new Project { Id = 2, Name = "Mobile App",          Budget = 20000m, Currency = "EUR", Status = "Planned", LeaderId = 2 },
+            new Project { Id = 3, Name = "Internal CRM",        Budget = 10000m, Currency = "USD", Status = "Completed", LeaderId = 3 }
+        );
+
+        modelBuilder.Entity<Assignment>()
+            .HasOne(t => t.ProjectWorker)
+            .WithMany() // (or add List<AssignmentTask> Tasks to ProjectWorker if you prefer)
+            .HasForeignKey(t => t.ProjectWorkerId)
+            .OnDelete(DeleteBehavior.Cascade);
+    }           
+}
+-e \n\n
+==== ./Views/Home/Privacy.cshtml ====
+﻿@{
+    ViewData["Title"] = "Privacy Policy";
+}
+<h1>@ViewData["Title"]</h1>
+
+<p>Use this page to detail your site's privacy policy.</p>-e \n\n
+==== ./Views/Home/Index.cshtml ====
+﻿@{
+    ViewData["Title"] = "Home Page";
+}
+
+<div class="text-center">
+    <h1 class="display-4">Welcome to Management System</h1>
+    <p>Select what you want to manage</p>
+
+    <div class="d-flex justify-content-center gap-4">
+        <a asp-controller="Projects" asp-action="Index" class="btn btn-primary btn-lg px-5 py-3">
+            📂 Projects
+        </a>
+        <a asp-controller="Workers" asp-action="Index" class="btn btn-success btn-lg px-5 py-3">
+            👷 Workers
+        </a>
+    </div>
+
+</div>-e \n\n
+==== ./Views/Assignments/Edit.cshtml ====
+@model ManagementSystemApp.Models.Assignment
+@{
+    ViewData["Title"] = "Edit Task";
+}
+
+<h2>@ViewData["Title"]</h2>
+
+<form asp-action="Edit" method="post">
+    <input type="hidden" asp-for="Id" />
+    <input type="hidden" asp-for="ProjectWorkerId" />
+
+    <div class="mb-3">
+        <label asp-for="Title" class="form-label"></label>
+        <input asp-for="Title" class="form-control" />
+        <span asp-validation-for="Title" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Description" class="form-label"></label>
+        <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            <label asp-for="DueAt" class="form-label">Deadline</label>
+            <input asp-for="DueAt" class="form-control" type="datetime-local" />
+        </div>
+        <div class="col-md-6 mb-3">
+            <label asp-for="Status" class="form-label"></label>
+            <select asp-for="Status" class="form-control">
+                <option>Assigned</option>
+                <option>InProgress</option>
+                <option>Done</option>
+                <option>Blocked</option>
+            </select>
+        </div>
+    </div>
+
+    <button class="btn btn-primary" type="submit">Save</button>
+    <a class="btn btn-secondary"
+       asp-action="Index"
+       asp-route-projectId="@Model.ProjectWorker.ProjectId"
+       asp-route-workerId="@Model.ProjectWorker.WorkerId">Cancel</a>
+</form>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }-e \n\n
+==== ./Views/Assignments/Create.cshtml ====
+@model ManagementSystemApp.Models.Assignment
+@{
+    var pw = ViewBag.ProjectWorker as ManagementSystemApp.Models.ProjectWorker;
+    ViewData["Title"] = $"New task for {pw?.Worker?.Name} on {pw?.Project?.Name}";
+}
+
+<h2>@ViewData["Title"]</h2>
+
+<form asp-controller="Assignments" asp-action="Create" method="post">
+    <input type="hidden" asp-for="ProjectWorkerId" />
+
+    <div class="mb-3">
+        <label asp-for="Title" class="form-label"></label>
+        <input asp-for="Title" class="form-control" />
+        <span asp-validation-for="Title" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Description" class="form-label"></label>
+        <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            <label asp-for="DueAt" class="form-label">Deadline</label>
+            <input asp-for="DueAt" class="form-control" type="datetime-local" />
+        </div>
+        <div class="col-md-6 mb-3">
+            <label asp-for="Status" class="form-label"></label>
+            <select asp-for="Status" class="form-control">
+                <option>Assigned</option>
+                <option>InProgress</option>
+                <option>Done</option>
+                <option>Blocked</option>
+            </select>
+        </div>
+    </div>
+
+    <button class="btn btn-success" type="submit">Create Task</button>
+    <a class="btn btn-secondary"
+       asp-action="Index"
+       asp-route-projectId="@pw!.ProjectId"
+       asp-route-workerId="@pw!.WorkerId">Cancel</a>
+</form>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }-e \n\n
+==== ./Views/Assignments/Index.cshtml ====
+@model IEnumerable<ManagementSystemApp.Models.Assignment>
+@{
+    var pw = ViewBag.ProjectWorker as ManagementSystemApp.Models.ProjectWorker;
+    ViewData["Title"] = $"Assignments for {pw?.Worker?.Name} on {pw?.Project?.Name}";
+}
+
+<h2>@ViewData["Title"]</h2>
+
+<p>
+    <a class="btn btn-success"
+       asp-controller="Assignments"
+       asp-action="Create"
+       asp-route-projectId="@pw!.ProjectId"
+       asp-route-workerId="@pw!.WorkerId">
+        ➕ New Task
+    </a>
+    <a class="btn btn-secondary" asp-controller="Projects" asp-action="Details" asp-route-id="@pw!.ProjectId">Back to Project</a>
+</p>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">No tasks given yet.</div>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+        <tr>
+            <th>Title</th>
+            <th>Status</th>
+            <th>Deadline</th>
+            <th>Created</th>
+            <th></th>
+        </tr>
+        </thead>
+        <tbody>
+        @foreach (var a in Model)
+        {
+            <tr>
+                <td>@a.Title</td>
+                <td>@a.Status</td>
+                <td>@(a.DueAt?.ToString("yyyy-MM-dd HH:mm") ?? "—")</td>
+                <td>@a.CreatedAt.ToString("yyyy-MM-dd HH:mm")</td>
+                <td class="text-end">
+                    <a class="btn btn-sm btn-outline-primary" asp-action="Edit" asp-route-id="@a.Id">Edit</a>
+                    <form asp-action="Delete" asp-route-id="@a.Id" method="post" class="d-inline">
+                        <button class="btn btn-sm btn-outline-danger" onclick="return confirm('Delete this task?')">Delete</button>
+                    </form>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}-e \n\n
+==== ./Views/_ViewImports.cshtml ====
+﻿@using ManagementSystemApp
+@using ManagementSystemApp.Models
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers-e \n\n
+==== ./Views/Projects/Edit.cshtml ====
+@model ManagementSystemApp.Models.ViewModels.ProjectUpsertViewModel
+@{
+ViewData["Title"] = "Edit Project";
+}
+
+<h2>@ViewData["Title"]</h2>
+
+<form asp-action="Edit" method="post">
+    <input type="hidden" asp-for="Id" />
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+    <div class="mb-3">
+        <label asp-for="Name" class="form-label"></label>
+        <input asp-for="Name" class="form-control" />
+        <span asp-validation-for="Name" class="text-danger"></span>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            <label asp-for="Budget" class="form-label"></label>
+            <input asp-for="Budget" type="number" step="0.01" class="form-control" />
+            <span asp-validation-for="Budget" class="text-danger"></span>
+        </div>
+        <div class="col-md-6 mb-3">
+            <label asp-for="Currency" class="form-label"></label>
+            <select asp-for="Currency" class="form-control">
+                <option value="CZK">CZK (Kč)</option>
+                <option value="EUR">EUR (€)</option>
+                <option value="USD">USD ($)</option>
+                <option value="GBP">GBP (£)</option>
+            </select>
+            <span asp-validation-for="Currency" class="text-danger"></span>
+        </div>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Status" class="form-label"></label>
+        <select asp-for="Status" class="form-control">
+            <option>Planned</option>
+            <option>Active</option>
+            <option>Completed</option>
+            <option>On Hold</option>
+        </select>
+        <span asp-validation-for="Status" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="LeaderId" class="form-label">Leader (required)</label>
+        <select asp-for="LeaderId" class="form-control" asp-items="Model.WorkerOptions">
+            <option value="">-- Select leader --</option>
+        </select>
+        <span asp-validation-for="LeaderId" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Assign Workers (optional)</label>
+        <select asp-for="SelectedWorkerIds" class="form-control" asp-items="Model.WorkerOptions" multiple size="8"></select>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Save Changes</button>
+    <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-secondary">Cancel</a>
+</form>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }
+-e \n\n
+==== ./Views/Projects/Delete.cshtml ====
+-e \n\n
+==== ./Views/Projects/Create.cshtml ====
+@model ManagementSystemApp.Models.ViewModels.ProjectUpsertViewModel
+@{
+ViewData["Title"] = "Add New Project";
+}
+
+<h2>@ViewData["Title"]</h2>
+
+<form asp-action="Create" method="post">
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+    <div class="mb-3">
+        <label asp-for="Name" class="form-label"></label>
+        <input asp-for="Name" class="form-control" />
+        <span asp-validation-for="Name" class="text-danger"></span>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            <label asp-for="Budget" class="form-label"></label>
+            <input asp-for="Budget" type="number" step="0.01" class="form-control" />
+            <span asp-validation-for="Budget" class="text-danger"></span>
+        </div>
+        <div class="col-md-6 mb-3">
+            <label asp-for="Currency" class="form-label"></label>
+            <select asp-for="Currency" class="form-control">
+                <option value="CZK">CZK (Kč)</option>
+                <option value="EUR">EUR (€)</option>
+                <option value="USD">USD ($)</option>
+                <option value="GBP">GBP (£)</option>
+            </select>
+            <span asp-validation-for="Currency" class="text-danger"></span>
+        </div>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Status" class="form-label"></label>
+        <select asp-for="Status" class="form-control">
+            <option>Planned</option>
+            <option>Active</option>
+            <option>Completed</option>
+            <option>On Hold</option>
+        </select>
+        <span asp-validation-for="Status" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="LeaderId" class="form-label">Leader (required)</label>
+        <select asp-for="LeaderId" class="form-control" asp-items="Model.WorkerOptions">
+            <option value="">-- Select leader --</option>
+        </select>
+        <span asp-validation-for="LeaderId" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Assign Workers (optional)</label>
+        <select asp-for="SelectedWorkerIds" class="form-control" asp-items="Model.WorkerOptions" multiple size="8"></select>
+        <small class="text-muted">Hold CTRL (Windows) / CMD (Mac) to select multiple.</small>
+    </div>
+
+    <button type="submit" class="btn btn-success">Save</button>
+    <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+</form>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }
+-e \n\n
+==== ./Views/Projects/Index.cshtml ====
+@model IEnumerable<ManagementSystemApp.Models.Project>
+@{
+    ViewData["Title"] = "Projects";
+    var hasWorkers = (bool)(ViewBag.HasWorkers ?? false);
+}
+
+<h2>Projects</h2>
+
+@if (Model == null || !Model.Any())
+{
+    <div class="text-center p-5 border rounded bg-light">
+        <h4>Oops! No projects found!</h4>
+        <p class="text-muted mb-4">Create your first project to get started.</p>
+
+        @if (!hasWorkers)
+        {
+            <div class="alert alert-warning">
+                You need at least one worker before creating a project.
+                <a asp-controller="Workers" asp-action="Create" class="alert-link">Add a worker</a>.
+            </div>
+            <button class="btn btn-primary" disabled title="Add a worker first">➕ Add New Project</button>
+        }
+        else
+        {
+            <a class="btn btn-primary" asp-action="Create">➕ Add New Project</a>
+        }
+    </div>
+}
+else
+{
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div></div>
+        @if (!hasWorkers)
+        {
+            <button class="btn btn-primary" disabled title="Add a worker first">➕ Add New Project</button>
+        }
+        else
+        {
+            <a class="btn btn-primary" asp-action="Create">➕ Add New Project</a>
+        }
+    </div>
+
+    <table class="table table-striped">
+        <thead>
+        <tr>
+            <th>Name</th>
+            <th>Budget</th>
+            <th>Status</th>
+            <th>Leader</th>
+        </tr>
+        </thead>
+        <tbody>
+        @foreach (var p in Model)
+        {
+            <tr>
+                <td>
+                    <a asp-action="Details" asp-route-id="@p.Id">@p.Name</a>
+                </td>
+                <td>
+                    @($"{p.Budget:0.##} {p.Currency}")
+                </td>
+                <td>@p.Status</td>
+                <td>@p.Leader?.Name</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}-e \n\n
+==== ./Views/Projects/Details.cshtml ====
+@model ManagementSystemApp.Models.Project
+<h2>@Model.Name</h2>
+
+<p><strong>Budget:</strong> @($"{Model.Budget:0.##} {Model.Currency}")</p>
+<p><strong>Status:</strong> @Model.Status</p>
+<p><strong>Leader:</strong> @(Model.Leader?.Name ?? "—")</p>
+
+<h4>Assigned Workers</h4>
+@if (Model.ProjectWorkers == null || !Model.ProjectWorkers.Any())
+{
+    <p>No workers assigned.</p>
+}
+else
+{
+    <ul>
+        @foreach (var pw in Model.ProjectWorkers)
+        {
+        <li>
+            <a asp-controller="Assignments"
+               asp-action="Index"
+               asp-route-projectId="@Model.Id"
+               asp-route-workerId="@pw.WorkerId">
+                @pw.Worker?.Name
+            </a>
+        </li>
+        }
+    </ul>
+}
+
+<p>
+    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning">Edit</a>
+    <a asp-action="Index" class="btn btn-secondary">Back to List</a>
+</p>-e \n\n
+==== ./Views/Shared/_Layout.cshtml ====
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>@ViewData["Title"] - ManagementSystemApp</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css"/>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true"/>
+    <link rel="stylesheet" href="~/ManagementSystemApp.styles.css" asp-append-version="true"/>
+</head>
+<body>
+<header>
+    <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
+        <div class="container-fluid">
+            <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">ManagementSystemApp</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
+                    aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
+                <ul class="navbar-nav flex-grow-1">
+                    <li class="nav-item">
+                        <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+</header>
+<div class="container">
+    <main role="main" class="pb-3">
+        @RenderBody()
+    </main>
+</div>
+
+<footer class="border-top footer text-muted">
+    <div class="container">
+        &copy; 2025 - ManagementSystemApp - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+    </div>
+</footer>
+<script src="~/lib/jquery/dist/jquery.min.js"></script>
+<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+<script src="~/js/site.js" asp-append-version="true"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>-e \n\n
+==== ./Views/Shared/Error.cshtml ====
+﻿@model ErrorViewModel
+@{
+    ViewData["Title"] = "Error";
+}
+
+<h1 class="text-danger">Error.</h1>
+<h2 class="text-danger">An error occurred while processing your request.</h2>
+
+@if (Model.ShowRequestId)
+{
+    <p>
+        <strong>Request ID:</strong> <code>@Model.RequestId</code>
+    </p>
+}
+
+<h3>Development Mode</h3>
+<p>
+    Swapping to <strong>Development</strong> environment will display more detailed information about the error that occurred.
+</p>
+<p>
+    <strong>The Development environment shouldn't be enabled for deployed applications.</strong>
+    It can result in displaying sensitive information from exceptions to end users.
+    For local debugging, enable the <strong>Development</strong> environment by setting the <strong>ASPNETCORE_ENVIRONMENT</strong> environment variable to <strong>Development</strong>
+    and restarting the app.
+</p>-e \n\n
+==== ./Views/Shared/_ValidationScriptsPartial.cshtml ====
+﻿<script src="~/lib/jquery-validation/dist/jquery.validate.min.js"></script>
+<script src="~/lib/jquery-validation-unobtrusive/jquery.validate.unobtrusive.min.js"></script>-e \n\n
+==== ./Views/Workers/Edit.cshtml ====
+-e \n\n
+==== ./Views/Workers/Delete.cshtml ====
+-e \n\n
+==== ./Views/Workers/Create.cshtml ====
+-e \n\n
+==== ./Views/Workers/Index.cshtml ====
+@model List<ManagementSystemApp.Models.Worker>
+
+@{
+    ViewData["Title"] = "Workers";
+}
+
+<h1>Workers</h1>
+
+<table class="table table-striped">
+    <thead>
+    <tr>
+        <th>Name</th>
+        <th>Email</th>
+        <th>Phone</th>
+        <th>Position</th>
+        <th>Salary</th>
+    </tr>
+    </thead>
+    <tbody>
+    @foreach (var worker in Model)
+    {
+        <tr>
+            <td>@worker.Name</td>
+            <td>@worker.Email</td>
+            <td>@worker.Phone</td>
+            <td>@worker.Position</td>
+            <td>@worker.Salary</td>
+        </tr>
+    }
+    </tbody>
+</table>-e \n\n
+==== ./Views/_ViewStart.cshtml ====
+﻿@{
+    Layout = "_Layout";
+}-e \n\n
+==== ./Program.cs ====
+using Microsoft.EntityFrameworkCore;
+using ManagementSystemApp.Data;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// Add EF Core with MySQL
+builder.Services.AddDbContext<ApplicationDbContext>(options =>
+    options.UseMySql(
+        builder.Configuration.GetConnectionString("DefaultConnection"),
+        new MySqlServerVersion(new Version(8, 0, 30)) // Replace version if needed
+    ));
+
+//add swagger to test from the browser
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
+
+// Add services to the container.
+builder.Services.AddControllersWithViews();
+
+var app = builder.Build();
+
+// ✅ Добавляем Swagger Middleware
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI(); // откроется по адресу /swagger
+}
+else
+{
+    app.UseExceptionHandler("/Home/Error");
+    app.UseHsts();
+}
+
+app.UseHttpsRedirection();
+app.UseStaticFiles();
+
+app.UseRouting();
+
+app.UseAuthorization();
+
+app.MapControllerRoute(
+    name: "default",
+    pattern: "{controller=Home}/{action=Index}/{id?}");
+
+app.Run();-e \n\n
