@@ -1,0 +1,33 @@
+@model ManagementSystemApp.Models.Project
+<h2>@Model.Name</h2>
+
+<p><strong>Budget:</strong> @($"{Model.Budget:0.##} {Model.Currency}")</p>
+<p><strong>Status:</strong> @Model.Status</p>
+<p><strong>Leader:</strong> @(Model.Leader?.Name ?? "—")</p>
+
+<h4>Assigned Workers</h4>
+@if (Model.ProjectWorkers == null || !Model.ProjectWorkers.Any())
+{
+    <p>No workers assigned.</p>
+}
+else
+{
+    <ul>
+        @foreach (var pw in Model.ProjectWorkers)
+        {
+        <li>
+            <a asp-controller="Assignments"
+               asp-action="Index"
+               asp-route-projectId="@Model.Id"
+               asp-route-workerId="@pw.WorkerId">
+                @pw.Worker?.Name
+            </a>
+        </li>
+        }
+    </ul>
+}
+
+<p>
+    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning">Edit</a>
+    <a asp-action="Index" class="btn btn-secondary">Back to List</a>
+</p>

@@ -1,0 +1,3 @@
+﻿<Project>
+  <Import Project="../build/ManagementSystemApp.props" />
+</Project>
