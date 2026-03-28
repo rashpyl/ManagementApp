@@ -9,6 +9,8 @@ public class ApplicationDbContext : DbContext
         : base(options) { }
 
     public DbSet<Worker> Workers { get; set; }
+    
+    public DbSet<WorkLog> WorkLogs { get; set; }
     public DbSet<Project> Projects { get; set; }
     public DbSet<ProjectWorker> ProjectWorkers { get; set; }
 

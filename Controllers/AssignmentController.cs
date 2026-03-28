@@ -1,59 +1,52 @@
 using ManagementSystemApp.Data;
+using ManagementSystemApp.Interfaces;
 using ManagementSystemApp.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
+
 namespace ManagementSystemApp.Controllers
 {
-    [Route("[controller]")] // /Assignments
+    [Route("[controller]")]
     public class AssignmentsController : Controller
     {
-        private readonly ApplicationDbContext _context;
-        public AssignmentsController(ApplicationDbContext context) => _context = context;
+        private readonly IAssignmentService _service;
 
-        // /Assignments/Index?projectId=1&workerId=2
+        public AssignmentsController(IAssignmentService service)
+        {
+            _service = service;
+        }
+
         [HttpGet("Index")]
         public IActionResult Index(int projectId, int workerId)
         {
             if (projectId <= 0 || workerId <= 0)
                 return BadRequest("projectId and workerId are required.");
 
-            var pw = _context.ProjectWorkers
-                .Include(x => x.Project)
-                .Include(x => x.Worker)
-                .FirstOrDefault(x => x.ProjectId == projectId && x.WorkerId == workerId);
-
+            var pw = _service.GetProjectWorker(projectId, workerId);
             if (pw == null) return NotFound("Project/Worker assignment not found.");
 
-            var items = _context.Assignments
-                .Where(a => a.ProjectWorkerId == pw.Id)
-                .OrderByDescending(a => a.CreatedAt)
-                .ToList();
+            var items = _service.GetAssignments(pw.Id);
 
             ViewBag.ProjectWorker = pw;
             return View(items);
         }
 
-        // Prefer clean route: /Assignments/Create/1/2
         [HttpGet("Create/{projectId:int}/{workerId:int}")]
         public IActionResult CreateByRoute(int projectId, int workerId)
-            => Create(projectId, workerId); // reuse logic
+            => Create(projectId, workerId);
 
-        // Also support querystring: /Assignments/Create?projectId=1&workerId=2
         [HttpGet("Create")]
         public IActionResult Create(int projectId, int workerId)
         {
             if (projectId <= 0 || workerId <= 0)
             {
-                TempData["Error"] = "Open this page from a project worker link. (Missing projectId/workerId)";
+                TempData["Error"] = "Missing projectId/workerId";
                 return RedirectToAction("Index", "Projects");
             }
 
-            var pw = _context.ProjectWorkers
-                .Include(x => x.Project).Include(x => x.Worker)
-                .FirstOrDefault(x => x.ProjectId == projectId && x.WorkerId == workerId);
-
-            if (pw == null) return NotFound("Project/Worker assignment not found.");
+            var pw = _service.GetProjectWorker(projectId, workerId);
+            if (pw == null) return NotFound();
 
             ViewBag.ProjectWorker = pw;
             return View(new Assignment { ProjectWorkerId = pw.Id });
@@ -64,34 +57,29 @@ namespace ManagementSystemApp.Controllers
         public IActionResult Create(Assignment assignment)
         {
             if (assignment.ProjectWorkerId <= 0)
-                ModelState.AddModelError("", "Internal error: Project/Worker link is missing.");
+                ModelState.AddModelError("", "Missing ProjectWorker");
 
-            var pw = _context.ProjectWorkers
-                .Include(x => x.Project).Include(x => x.Worker)
-                .FirstOrDefault(x => x.Id == assignment.ProjectWorkerId);
+            var pw = _service.GetProjectWorkerById(assignment.ProjectWorkerId);
 
             if (pw == null)
-                ModelState.AddModelError("", "Assignment (project/worker) not found.");
+                ModelState.AddModelError("", "Assignment not found");
 
             if (!ModelState.IsValid)
             {
-                ViewBag.ProjectWorker = pw; // make page render again with errors
+                ViewBag.ProjectWorker = pw;
                 return View(assignment);
             }
 
-            _context.Assignments.Add(assignment);
-            _context.SaveChanges();
+            _service.CreateAssignment(assignment);
 
-            return RedirectToAction(nameof(Index), new { projectId = pw.ProjectId, workerId = pw.WorkerId });
+            return RedirectToAction(nameof(Index),
+                new { projectId = pw!.ProjectId, workerId = pw.WorkerId });
         }
 
         [HttpGet("Edit/{id:int}")]
         public IActionResult Edit(int id)
         {
-            var assignment = _context.Assignments
-                .Include(a => a.ProjectWorker).ThenInclude(pw => pw.Project)
-                .Include(a => a.ProjectWorker).ThenInclude(pw => pw.Worker)
-                .FirstOrDefault(a => a.Id == id);
+            var assignment = _service.GetAssignmentWithRelations(id);
             if (assignment == null) return NotFound();
 
             return View(assignment);
@@ -103,38 +91,27 @@ namespace ManagementSystemApp.Controllers
         {
             if (id != updated.Id) return BadRequest();
 
-            var assignment = _context.Assignments
-                .Include(a => a.ProjectWorker)
-                .FirstOrDefault(a => a.Id == id);
-            if (assignment == null) return NotFound();
-
             if (!ModelState.IsValid) return View(updated);
 
-            assignment.Title = updated.Title;
-            assignment.Description = updated.Description;
-            assignment.DueAt = updated.DueAt;
-            assignment.Status = updated.Status;
+            _service.UpdateAssignment(updated);
 
-            _context.SaveChanges();
+            var pw = _service.GetProjectWorkerById(updated.ProjectWorkerId)!;
 
             return RedirectToAction(nameof(Index),
-                new { projectId = assignment.ProjectWorker.ProjectId, workerId = assignment.ProjectWorker.WorkerId });
+                new { projectId = pw.ProjectId, workerId = pw.WorkerId });
         }
 
         [HttpPost("Delete/{id:int}")]
         [ValidateAntiForgeryToken]
         public IActionResult Delete(int id)
         {
-            var assignment = _context.Assignments
-                .Include(a => a.ProjectWorker)
-                .FirstOrDefault(a => a.Id == id);
+            var assignment = _service.GetAssignmentWithRelations(id);
             if (assignment == null) return NotFound();
 
             var projectId = assignment.ProjectWorker.ProjectId;
             var workerId = assignment.ProjectWorker.WorkerId;
 
-            _context.Assignments.Remove(assignment);
-            _context.SaveChanges();
+            _service.DeleteAssignment(id);
 
             return RedirectToAction(nameof(Index), new { projectId, workerId });
         }

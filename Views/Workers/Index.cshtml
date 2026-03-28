@@ -1,4 +1,4 @@
-@model List<ManagementSystemApp.Models.Worker>
+@model IEnumerable<ManagementSystemApp.Models.Worker>
 @{
 ViewData["Title"] = "Workers";
 }
@@ -8,7 +8,7 @@ ViewData["Title"] = "Workers";
     <a asp-action="Create" class="btn btn-primary">➕ Add worker</a>
 </div>
 
-@if (Model == null || !Model.Any())
+@if (!Model.Any())
 {
 <div class="text-center p-5 border rounded bg-light">
     <h4>No workers yet</h4>
@@ -18,6 +18,78 @@ ViewData["Title"] = "Workers";
 }
 else
 {
+<form method="get" class="mb-3">
+    
+    <input type="text" name="name" value="@Context.Request.Query["name"]" oninput="submitDebounced(this.form)" placeholder="Name" class="form-control mb-2" />
+
+    <input type="text" name="position" value="@Context.Request.Query["position"]" oninput="submitDebounced(this.form)" placeholder="Position" class="form-control mb-2" />
+
+    <input type="text" name="city" value="@Context.Request.Query["city"]" oninput="submitDebounced(this.form)" placeholder="City" class="form-control mb-2" />
+
+    <input type="number" name="salaryMin" value="@Context.Request.Query["salaryMin"]" oninput="submitDebounced(this.form)" placeholder="Min salary" class="form-control mb-2" />
+
+    <input type="number" name="salaryMax" value="@Context.Request.Query["salaryMax"]" oninput="submitDebounced(this.form)" placeholder="Max salary" class="form-control mb-2" />
+
+    <select name="currency" class="form-control mb-2">
+        <option value="">Any currency</option>
+        <option value="0">CZK</option>
+        <option value="1">EUR</option>
+        <option value="2">USD</option>
+    </select>
+
+
+
+</form>
+
+<!-- Modal -->
+<div id="filterModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.4);">
+    <div style="background:white; padding:20px; width:400px; margin:100px auto; border-radius:10px;">
+
+        <h4>Filter Workers</h4>
+
+        <div class="mb-2">
+            <label>Name</label>
+            <input type="text" id="filterName" class="form-control" />
+        </div>
+
+        <div class="mb-2">
+            <label>Position</label>
+            <input type="text" id="filterPosition" class="form-control" />
+        </div>
+
+        <div class="mb-2">
+            <label>City</label>
+            <input type="text" id="filterCity" class="form-control" />
+        </div>
+
+        <div class="mb-2">
+            <label>Salary (min)</label>
+            <input type="number" id="filterSalaryMin" class="form-control" />
+        </div>
+
+        <div class="mb-2">
+            <label>Salary (max)</label>
+            <input type="number" id="filterSalaryMax" class="form-control" />
+        </div>
+
+        <div class="mb-2">
+            <label>Currency</label>
+            <select id="filterCurrency" class="form-control">
+                <option value="">Any</option>
+                <option value="0">CZK</option>
+                <option value="1">EUR</option>
+                <option value="2">USD</option>
+            </select>
+        </div>
+
+        <div class="mt-3 d-flex justify-content-between">
+            <button class="btn btn-success" onclick="applyFilters()">Apply</button>
+            <button class="btn btn-secondary" onclick="closeFilterModal()">Cancel</button>
+        </div>
+
+    </div>
+</div>
+
 <table class="table table-striped">
     <thead>
     <tr>
@@ -25,20 +97,41 @@ else
         <th>Email</th>
         <th>Phone</th>
         <th>Position</th>
+        <th>City</th>
         <th>Salary</th>
     </tr>
     </thead>
-    <tbody>
+    <tbody id="workersTable">
     @foreach (var worker in Model)
     {
-    <tr>
-        <td>@worker.Name</td>
+    <tr class="worker-row"
+        data-name="@worker.Name.ToLower()"
+        data-position="@worker.Position.ToLower()"
+        data-city="@(worker.City?.ToLower() ?? "")"
+        data-salary="@worker.Salary"
+        data-currency="@((int)worker.Currency)">
+
+        <td>
+            <a asp-action="Details" asp-route-id="@worker.Id" class="text-decoration-none fw-semibold">
+                @worker.Name
+            </a>
+        </td>
         <td>@worker.Email</td>
         <td>@worker.Phone</td>
         <td>@worker.Position</td>
-        <td>@worker.Salary</td>
+        <td>@worker.City</td>
+        <td>@worker.SalaryDisplay</td>
     </tr>
     }
     </tbody>
 </table>
 }
+
+<script>
+let timeout;
+
+function submitDebounced(form) {
+    clearTimeout(timeout);
+    timeout = setTimeout(() => form.submit(), 400);
+}
+</script>
