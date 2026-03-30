@@ -5,43 +5,46 @@
 (Change `[ ]` to `[x]` for the courses you plan to use this final project for.)
 
 - [x] NPRG035 (Programming in C# language | Programování v jazyce C#)
-- [ ] NPRG038 (Advanced C# Programming | Pokročilé programování v jazyce C#)
+- [x] NPRG038 (Advanced C# Programming | Pokročilé programování v jazyce C#)
 - [ ] NPRG057 (Advanced .NET Programming II | Pokročilé programování pro .NET II)
 - [ ] NPRG064 (Programming user interfaces in .NET | Programování uživatelských rozhraní v .NET)
 
 ## Specification
 
-### Title (replace this heading with an actual title)
+### Systém pro správu pracovníků a projektů
 ---
-(Remove this section.)
+Cílem mé práce je vytvoření webové aplikace, která umožní správu pracovníků a projektů v organizaci. Aplikace bude umožňovat evidenci pracovníků, projektů, alokaci pracovníků na projekty s možností zaznamenání doby práce v měsících a sledování hodinových rozpočtů projektů. Aplikace bude poskytovat přehledy a statistiky, které umožní sledovat využití pracovních hodin a zajistit nepřekročení plánovaných rozpočtů.
 
-Give your project a meaningful title, i.e., several words that briefly describe what the project is about.
+**Funkční požadavky**
 
-These are considered good titles:
- - Task Scheduler with Recurring Events and Notifications
- - Personal Budget Tracker with Categorization and Reports
- - Maze Generator and Solver with Visual Animation
- - 2D Top-Down Shooter Game with Procedural Level Generation
+1. **Správa pracovníků**
+    * Umožnit přidání nového pracovníka (jméno, příjmení, pozice, email).
+    * Umožnit úpravu informací o pracovníkovi.
+    * Umožnit smazání pracovníka.
+    * Zobrazit seznam všech pracovníků s možností vyhledávání a filtrování.
+2. **Správa projektů**
+    * Umožnit přidání nového projektu (název, popis, hodinový rozpočet).
+    * Umožnit úpravu informací o projektu.
+    * Umožnit smazání projektu.
+    * Zobrazit seznam všech projektů s možností vyhledávání a filtrování.
+3. **Alokace pracovníků na projekty**
+    * Umožnit alokaci pracovníka na projekt.
+    * Umožnit nastavení délky práce na projektu pro každého pracovníka.
+    * Zobrazit seznam pracovníků alokovaných na konkrétní projekt s informací o délce jejich práce a celkovém počtu hodin.
+    * Umožnit sledování celkového počtu alokovaných hodin na projekt a porovnání s hodinovým rozpočtem projektu.
+4. **Sledování hodinových rozpočtů**
+    * Zobrazit celkový počet alokovaných hodin pro každý projekt.
+    * Upozornit na překročení hodinového rozpočtu projektu.
+    * Zobrazit přehledný grafický výstup alokace hodin pro jednotlivé projekty a pracovníky.
 
-On the other hand, these would not be good titles:
- - Game with Enemies
- - Project for Files
- - Tool for API
----
-(Replace this section with the actual specification.)
+**Nefunkční požadavky**
+1. **Použitelnost**
+    * Uživatelské rozhraní musí být intuitivní a snadno použitelné.
+2. **Údržba**
+    * Kód musí být dobře zdokumentovaný a strukturovaný, aby byla umožněna snadná údržba a rozšiřování aplikace.
 
-The actual specification follows. Make sure to thoroughly specify what your application will do and how. Most of the ReCodEx assignments are examples of detailed specifications. It is not necessary to explicitly specify every single corner case scenario. Here you can find a few bullets on what to describe:
- - Motivation: Why is the application useful (apart from getting credit for the course)?
- - Use case scenarios: Who will use this app? For what purpose?
- - Main Features: What does the application do? What buttons/options/arguments will be available?
- - UI/UX: How will the application look (CLI, TUI, GUI, Web, Library, ...)? How will the user interact with the application?
- - Persistence: Will there be some data stored somewhere? (SQL, TXT, JSON, ...)? What data will be stored?
- - Libraries/Technologies: What other libraries will be used, if any? (WinForms, WPF, ASP.NET, Unity, ...)
- - Testing: How will the application be tested? How will the functionality be evaluated?
-
-Note that the specification is *binding*, i.e., you will be required to implement all features from the specification.
-
----
-(Remove this section after integrating it into the specification.)
-
-Note that passing the final project requirements for the advanced courses requires non-trivial usage of some of the C#/.NET features taught in those courses. Make sure to include the expected features used in the specification. For more information about these features, check the website of the relevant courses. If you are unsure whether the usage of a specific advanced feature is reasonable, ask your teacher.
+**Technologie**
+1. Backend: ASP.NET Core
+2. Frontend: HTML a JavaScript
+3. Databáze: Entity Framework Core s využitím LINQ pro dotazy
+4. Jazyk: C#
