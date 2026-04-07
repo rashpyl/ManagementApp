@@ -86,6 +86,9 @@ namespace ManagementSystemApp.Migrations
                         .IsRequired()
                         .HasColumnType("longtext");
 
+                    b.Property<DateTime?>("StartDate")
+                        .HasColumnType("datetime(6)");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasColumnType("longtext");
@@ -162,6 +165,9 @@ namespace ManagementSystemApp.Migrations
 
                     b.Property<int?>("Salary")
                         .HasColumnType("int");
+
+                    b.Property<DateTime?>("StartDate")
+                        .HasColumnType("datetime(6)");
 
                     b.Property<string>("Task")
                         .IsRequired()

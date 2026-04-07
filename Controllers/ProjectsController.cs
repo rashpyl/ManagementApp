@@ -15,14 +15,13 @@ public class ProjectsController : Controller
     {
         var projects = _context.Projects
             .Include(p => p.Leader)
-            .AsNoTracking()
+            .AsNoTracking() // don't track for write. we only read in this endpoint
             .ToList();
 
         ViewBag.HasWorkers = _context.Workers.Any();
         return View(projects);
     }
 
-    // ---------- CREATE ----------
     [HttpGet]
     public IActionResult Create()
     {
@@ -45,7 +44,6 @@ public class ProjectsController : Controller
     }
 
     [HttpPost]
-    [ValidateAntiForgeryToken]
     public IActionResult Create(ProjectUpsertViewModel vm)
     {
         vm.WorkerOptions = _context.Workers
@@ -55,7 +53,6 @@ public class ProjectsController : Controller
         if (!ModelState.IsValid)
             return View(vm);
 
-        // Ensure the selected leader exists
         if (vm.LeaderId == null || !_context.Workers.Any(w => w.Id == vm.LeaderId.Value))
         {
             ModelState.AddModelError(nameof(vm.LeaderId), "Selected leader does not exist.");
@@ -76,7 +73,6 @@ public class ProjectsController : Controller
         _context.Projects.Add(project);
         _context.SaveChanges();
 
-        // Add selected workers to join table (optional list; can include or exclude leader)
         var workerIds = (vm.SelectedWorkerIds ?? new()).Distinct().ToList();
 
         foreach (var wid in workerIds)
@@ -93,7 +89,6 @@ public class ProjectsController : Controller
         return RedirectToAction(nameof(Details), new { id = project.Id });
     }
 
-    // ---------- EDIT ----------
     [HttpGet]
     public IActionResult Edit(int id, int? newWorkerId)
     {
@@ -127,7 +122,6 @@ public class ProjectsController : Controller
     }
 
     [HttpPost]
-    [ValidateAntiForgeryToken]
     public IActionResult Edit(int id, ProjectUpsertViewModel vm)
     {
         if (id != vm.Id) return BadRequest();
@@ -145,7 +139,6 @@ public class ProjectsController : Controller
 
         if (project == null) return NotFound();
 
-        // Update scalar fields
         project.Name = vm.Name;
         project.Budget = vm.Budget;
         project.Currency = vm.Currency;
@@ -154,11 +147,9 @@ public class ProjectsController : Controller
         project.StartDate = vm.StartDate;
         project.Deadline = vm.Deadline;
 
-        // Sync project workers (many-to-many)
         var selected = (vm.SelectedWorkerIds ?? new()).Distinct().ToHashSet();
         var existing = project.ProjectWorkers.Select(pw => pw.WorkerId).ToHashSet();
 
-        // Add new
         var toAdd = selected.Except(existing).ToList();
         foreach (var wid in toAdd)
         {
@@ -170,7 +161,6 @@ public class ProjectsController : Controller
             });
         }
 
-        // Remove unselected
         var toRemove = existing.Except(selected).ToList();
         if (toRemove.Any())
         {
@@ -226,7 +216,6 @@ public class ProjectsController : Controller
         return RedirectToAction("Create", "Workers", new { returnToProjectId = id });
     }
 
-    // ---------- DETAILS ----------
     public IActionResult Details(int id)
     {
         var project = _context.Projects

@@ -126,15 +126,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const applyFiltersDebounced = debounce(applyFilters, 250);
 
-    // input → текстовые поля
     document.querySelectorAll("#filtersPanel input")
         .forEach(el => el.addEventListener("input", applyFiltersDebounced));
 
-    // change → select
     document.querySelectorAll("#filtersPanel select")
         .forEach(el => el.addEventListener("change", applyFiltersDebounced));
 
-    // создаём элемент "нет результатов"
     const noResults = document.createElement("tr");
     noResults.id = "noResultsRow";
     noResults.style.display = "none";
@@ -171,7 +168,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
     let visible = true;
 
-    // --- обычные фильтры ---
     if (position && !rowPosition.includes(position)) visible = false;
     if (city && !rowCity.includes(city)) visible = false;
 
@@ -180,7 +176,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (currency && rowCurrency !== currency) visible = false;
 
-    // --- логика по имени (с приоритетом) ---
     let priority = -1;
 
     if (!name) {
@@ -203,16 +198,13 @@ document.addEventListener("DOMContentLoaded", () => {
 }
 });
 
-    // --- сортировка ---
     visibleRows.sort((a, b) => {
     if (a.priority !== b.priority) return a.priority - b.priority;
     return a.fullName.localeCompare(b.fullName);
 });
 
-    // --- перестройка DOM ---
     visibleRows.forEach(item => tbody.appendChild(item.row));
 
-    // --- No results ---
     let noResultsRow = document.getElementById("noResultsRow");
 
     if (visibleRows.length === 0) {
