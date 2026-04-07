@@ -17,16 +17,14 @@ public class Project
     public string Currency { get; set; } = "CZK";
 
     [Required]
-    public string Status { get; set; } = "Planned"; // Planned, Active, Completed, On Hold
+    public string Status { get; set; } = "Planned";
 
     public DateTime? StartDate { get; set; }
 
     public DateTime? Deadline { get; set; }
     
-    // Leader
     public int? LeaderId { get; set; }
     public Worker? Leader { get; set; }
 
-    // Navigation: Workers in this project
     public List<ProjectWorker> ProjectWorkers { get; set; } = new();
 }

@@ -6,7 +6,6 @@ public class Assignment
 {
     public int Id { get; set; }
 
-    // link to the specific Project-Worker row
     public int ProjectWorkerId { get; set; }
     public ProjectWorker ProjectWorker { get; set; } = default!;
 
@@ -16,12 +15,10 @@ public class Assignment
     [StringLength(1000)]
     public string? Description { get; set; }
 
-    // optional deadline
     public DateTime? DueAt { get; set; }
 
-    // simple workflow
     [Required, StringLength(20)]
-    public string Status { get; set; } = "Assigned"; // Assigned, InProgress, Done, Blocked
+    public string Status { get; set; } = "Assigned";
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }

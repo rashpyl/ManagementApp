@@ -66,7 +66,6 @@ public class WorkersController : Controller
     }
 
     [HttpPost]
-    [ValidateAntiForgeryToken]
     public IActionResult Create(Worker worker, int? returnToId, int? returnToProjectId)
     {
         if (!ModelState.IsValid)
@@ -138,7 +137,6 @@ public class WorkersController : Controller
     }
     
     [HttpPost]
-    [ValidateAntiForgeryToken]
     public IActionResult Edit(Worker worker, int[] selectedDays)
     {
 
@@ -162,7 +160,6 @@ public class WorkersController : Controller
     }
 
     [HttpPost]
-    [ValidateAntiForgeryToken]
     public IActionResult Delete(int id)
     {
         var worker = _workerService.GetById(id);

@@ -50,7 +50,6 @@ public class Worker
     [Required]
     public SalaryType SalaryType { get; set; }
 
-    // Monthly salary OR hourly rate depending on SalaryType
     [Required, Column(TypeName = "decimal(12,2)")]
     public decimal Salary { get; set; }
     
@@ -93,13 +92,11 @@ public class Worker
 
     public WorkDays WorkingDays { get; set; }
 
-    // --- UI helper (сколько дней в неделю работает)
     public int WorkingDaysPerWeek =>
         Enum.GetValues(typeof(WorkDays))
             .Cast<WorkDays>()
             .Count(d => d != WorkDays.None && WorkingDays.HasFlag(d));
 
-    // --- Проверка рабочего дня
     private bool IsWorkingDay(DayOfWeek day)
     {
         return day switch
@@ -115,7 +112,6 @@ public class Worker
         };
     }
 
-    // --- Количество рабочих дней в конкретном месяце
     public int GetWorkingDaysInMonth(int year, int month)
     {
         var daysInMonth = DateTime.DaysInMonth(year, month);
@@ -134,7 +130,6 @@ public class Worker
         return count;
     }
 
-    // --- Текущий месяц (удобный хелпер)
     private int GetWorkingDaysInCurrentMonth()
     {
         var now = DateTime.Now;
@@ -149,7 +144,6 @@ public class Worker
         return count;
     }
 
-    // --- Часы в день (с учётом ночных смен)
     private double GetHoursPerDay()
     {
         var hours = (WorkEnd - WorkStart).TotalHours;
@@ -162,7 +156,6 @@ public class Worker
         return hours;
     }
 
-    // --- Всего часов в текущем месяце
     private double GetMonthlyHours()
     {
         var workingDays = GetWorkingDaysInCurrentMonth();
@@ -171,7 +164,6 @@ public class Worker
         return workingDays * hoursPerDay;
     }
 
-    // --- Месячная зарплата
     public decimal MonthlySalary
     {
         get
@@ -186,7 +178,6 @@ public class Worker
         }
     }
 
-    // --- Почасовая ставка
     public decimal HourlySalary
     {
         get
@@ -225,7 +216,6 @@ public class Worker
         }
     }
     
-    // --- Красивый вывод дней
     public string WorkingDaysDisplay =>
         string.Join(", ",
             Enum.GetValues(typeof(WorkDays))
@@ -233,7 +223,6 @@ public class Worker
                 .Where(d => d != WorkDays.None && WorkingDays.HasFlag(d))
                 .Select(d => d.ToString()));
 
-    // --- Связи
     public List<string> Allocation { get; set; } = new();
     public List<ProjectWorker> ProjectWorkers { get; set; } = new();
 }
