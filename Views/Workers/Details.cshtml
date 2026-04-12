@@ -1,0 +1,59 @@
+@model ManagementSystemApp.Models.Worker
+
+<h2>Worker Details</h2>
+
+@if (ViewBag.NewSupervisorId != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        New supervisor <strong>@ViewBag.NewSupervisorName</strong> has been assigned.
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="card p-4" style="max-width: 600px;">
+    <h4>@Model.Name</h4>
+
+    <p><strong>Email:</strong> @Model.Email</p>
+    <p><strong>Phone:</strong> @Model.Phone</p>
+    <p><strong>Position:</strong> @Model.Position</p>
+
+    <hr />
+
+    <p><strong>Work time:</strong> @Model.WorkStart - @Model.WorkEnd</p>
+    <p><strong>Work days:</strong> @Model.WorkingDaysDisplay</p>
+    <p><strong>Salary Type:</strong> @Model.SalaryType</p>
+    <p><strong>Currency:</strong> @Model.CurrencySymbol</p>
+    <p><strong>Monthly Salary:</strong> @Model.MonthlySalary.ToString("F2")</p>
+    <p><strong>Hourly salary:</strong> @Model.HourlySalary.ToString("F2")</p>
+
+    <p><strong>City:</strong> @Model.City</p>
+    <p><strong>Department:</strong> @Model.Department</p>
+    <p><strong>Supervisor:</strong>
+        @if (Model.Supervisor != null)
+        {
+            <a asp-action="Details" asp-route-id="@Model.SupervisorId">@Model.Supervisor.Name</a>
+        }
+        else
+        {
+            <span>—</span>
+        }
+    </p>
+
+    <hr />
+
+    <p><strong>Experience (years):</strong> @Model.ExperienceYears</p>
+    <p><strong>Company years:</strong> @Model.CompanyYears</p>
+    <p><strong>Experience level:</strong> @Model.ExperienceLevel</p>
+    <p><strong>Education:</strong> @Model.Education</p>
+    <p><strong>Expertise level:</strong> @Model.ExpertiseLevel</p>
+
+    <div class="mt-3">
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning">
+            Edit
+        </a>
+
+        <a asp-action="Index" class="btn btn-secondary">
+            Back to list
+        </a>
+    </div>
+</div>
