@@ -62,7 +62,7 @@
       ]
     },
     {
-      "library": "jquery-validation@1.19.5",
+      "library": "jquery-validate@1.19.5",
       "destination": "wwwroot/lib/jquery-validation/dist",
       "files": [
         "additional-methods.js",

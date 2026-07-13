@@ -1,9 +1,11 @@
+using ManagementSystemApp.Builders;
 using ManagementSystemApp.Data;
 using ManagementSystemApp.Models;
 using ManagementSystemApp.Models.ViewModels;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
+using System.ComponentModel.DataAnnotations;
 using System.Linq;
 
 public class ProjectsController : Controller
@@ -59,16 +61,22 @@ public class ProjectsController : Controller
             return View(vm);
         }
 
-        var project = new Project
+        Project project;
+        try
         {
-            Name = vm.Name,
-            Budget = vm.Budget,
-            Currency = vm.Currency,
-            Status = vm.Status,
-            LeaderId = vm.LeaderId,
-            StartDate = vm.StartDate,
-            Deadline = vm.Deadline
-        };
+            project = new ProjectBuilder()
+                .WithName(vm.Name)
+                .WithBudget(vm.Budget, vm.Currency)
+                .WithStatus(vm.Status)
+                .WithLeader(vm.LeaderId)
+                .WithSchedule(vm.StartDate, vm.Deadline)
+                .Build();
+        }
+        catch (ValidationException ex)
+        {
+            ModelState.AddModelError(string.Empty, ex.Message);
+            return View(vm);
+        }
 
         _context.Projects.Add(project);
         _context.SaveChanges();
@@ -139,13 +147,21 @@ public class ProjectsController : Controller
 
         if (project == null) return NotFound();
 
-        project.Name = vm.Name;
-        project.Budget = vm.Budget;
-        project.Currency = vm.Currency;
-        project.Status = vm.Status;
-        project.LeaderId = vm.LeaderId;
-        project.StartDate = vm.StartDate;
-        project.Deadline = vm.Deadline;
+        try
+        {
+            new ProjectBuilder(project)
+                .WithName(vm.Name)
+                .WithBudget(vm.Budget, vm.Currency)
+                .WithStatus(vm.Status)
+                .WithLeader(vm.LeaderId)
+                .WithSchedule(vm.StartDate, vm.Deadline)
+                .Build();
+        }
+        catch (ValidationException ex)
+        {
+            ModelState.AddModelError(string.Empty, ex.Message);
+            return View(vm);
+        }
 
         var selected = (vm.SelectedWorkerIds ?? new()).Distinct().ToHashSet();
         var existing = project.ProjectWorkers.Select(pw => pw.WorkerId).ToHashSet();
@@ -184,13 +200,21 @@ public class ProjectsController : Controller
 
         if (project == null) return NotFound();
 
-        project.Name = vm.Name;
-        project.Budget = vm.Budget;
-        project.Currency = vm.Currency;
-        project.Status = vm.Status;
-        project.LeaderId = vm.LeaderId;
-        project.StartDate = vm.StartDate;
-        project.Deadline = vm.Deadline;
+        try
+        {
+            new ProjectBuilder(project)
+                .WithName(vm.Name)
+                .WithBudget(vm.Budget, vm.Currency)
+                .WithStatus(vm.Status)
+                .WithLeader(vm.LeaderId)
+                .WithSchedule(vm.StartDate, vm.Deadline)
+                .Build();
+        }
+        catch (ValidationException ex)
+        {
+            ModelState.AddModelError(string.Empty, ex.Message);
+            return View(vm);
+        }
 
         var selected = (vm.SelectedWorkerIds ?? new()).Distinct().ToHashSet();
         var existing = project.ProjectWorkers.Select(pw => pw.WorkerId).ToHashSet();

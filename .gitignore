@@ -267,3 +267,5 @@ FodyWeavers.xsd
 *.msp
 
 CodeCoverage/
+.DS_Store
+*.zip
